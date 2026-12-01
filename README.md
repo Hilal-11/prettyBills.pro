@@ -53,7 +53,7 @@ Most invoicing tools are either built for someone else's tax system, hide basic 
 | ↩️ **Credit notes** | Reduce what a client owes with a numbered GST credit note. |
 | 📝 **Revisions** | Editing a sent invoice creates a revised version instead of silently changing it. |
 | 📊 **Dashboard** | Outstanding, overdue, collected this month and what is due next, with collected-vs-invoiced charts. |
-| 🗂️ **Invoice table** | Filter by status and client, custom views, column sums, CSV / Excel export. |
+| 🗂️ **Invoice table** | Filter by status and client, custom views, column sums, CSV export. |
 | 👥 **Clients** | Saved clients with addresses, GSTIN and balances. |
 | ⌨️ **Keyboard first** | Command palette (<kbd>Ctrl</kbd> + <kbd>K</kbd>) and shortcuts everywhere. |
 | 🌗 **Light & dark** | Full dark mode, plus themes. |
@@ -179,7 +179,7 @@ Open [http://localhost:3000](http://localhost:3000) and click **Create free invo
 | State | TanStack Query, Zustand, nuqs, IndexedDB for offline drafts |
 | Forms & validation | React Hook Form, Zod, decimal.js for exact money math |
 | Tables & charts | TanStack Table, Recharts |
-| Documents | Playwright (HTML → PDF), pdf-lib, react-pdf, qrcode, bwip-js |
+| Documents | Playwright (HTML → PDF), qrcode |
 | Payments & email | Razorpay, Resend |
 | Hosting | [Vercel](https://vercel.com) |
 
@@ -245,11 +245,15 @@ For security problems, please follow our **[security policy](SECURITY.md)** and 
 - [x] Dashboard, clients, payments and receipts
 - [x] Quotes, proforma and credit notes
 - [x] TDS on payments
-- [ ] Recurring invoices
-- [ ] Team members and roles
-- [ ] Notifications and payment reminders
-- [ ] Multi-language invoices
-- [ ] Public API
+- [ ] [Recurring invoices](https://github.com/Hilal-11/prettyBills.pro/issues/25)
+- [ ] [Automatic payment reminders](https://github.com/Hilal-11/prettyBills.pro/issues/26)
+- [ ] [Online payment links](https://github.com/Hilal-11/prettyBills.pro/issues/27)
+- [ ] [GST reports and GSTR-1 export](https://github.com/Hilal-11/prettyBills.pro/issues/23)
+- [ ] [Invoices in Hindi and other languages](https://github.com/Hilal-11/prettyBills.pro/issues/30)
+- [ ] [Team members and roles](https://github.com/Hilal-11/prettyBills.pro/issues/32)
+- [ ] [Public API with API keys](https://github.com/Hilal-11/prettyBills.pro/issues/33)
+
+See the full **[🗺️ Roadmap issue](https://github.com/Hilal-11/prettyBills.pro/issues/36)** and the [good first issues](https://github.com/Hilal-11/prettyBills.pro/labels/good%20first%20issue).
 
 ---
 
