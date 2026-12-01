@@ -3,6 +3,7 @@ import "server-only"
 import { formatDate } from "@/lib/invoice/format"
 import { computeInvoiceTotals, formatMoney } from "@/lib/invoice/totals"
 import type { Invoice } from "@/lib/invoice/types"
+import { getSiteUrl } from "@/lib/site"
 
 /**
  * The email a client receives: the sender's own message, then a summary card
@@ -70,7 +71,7 @@ export function invoiceEmail(invoice: Invoice, opts: { message: string; link?: s
     </table>
   </td></tr>
   <tr><td style="padding:16px 4px 0;font-size:12px;line-height:1.5;color:#8b949e">
-    Reply to this email to reach ${esc(business)}.${opts.branding === false ? "" : `<br>Sent with <a href="https://prettybill.in" style="color:#8b949e">PrettyBills</a>, free GST invoices.`}
+    Reply to this email to reach ${esc(business)}.${opts.branding === false ? "" : `<br>Sent with <a href="${getSiteUrl()}" style="color:#8b949e">PrettyBills</a>, free GST invoices.`}
   </td></tr>
 </table>
 </td></tr></table>
@@ -144,7 +145,7 @@ export function quoteEmail(doc: Invoice, opts: { message: string; link?: string;
     </table>
   </td></tr>
   <tr><td style="padding:16px 4px 0;font-size:12px;line-height:1.5;color:#8b949e">
-    Reply to this email to reach ${esc(business)}.${opts.branding === false ? "" : `<br>Sent with <a href="https://prettybill.in" style="color:#8b949e">PrettyBills</a>, free GST invoices.`}
+    Reply to this email to reach ${esc(business)}.${opts.branding === false ? "" : `<br>Sent with <a href="${getSiteUrl()}" style="color:#8b949e">PrettyBills</a>, free GST invoices.`}
   </td></tr>
 </table>
 </td></tr></table>
