@@ -1,4 +1,3 @@
-import Image from "next/image"
 import { cn } from "cn"
 
 export const APP_NAME = "PrettyBills"
