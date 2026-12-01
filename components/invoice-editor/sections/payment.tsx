@@ -121,9 +121,9 @@ export function PaymentSection({ ed }: { ed: EditorApi }) {
               "Adds Pay now to the shared page and email"
             ) : (
               <>
-                Connect a payment gateway in{" "}
-                <Link href="/settings/payments" className="underline underline-offset-2">
-                  Settings
+                Connect a payment gateway to let clients pay online:{" "}
+                <Link href="/coming-soon/payment-links" className="underline underline-offset-2">
+                  Payment links
                 </Link>
               </>
             )
