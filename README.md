@@ -232,8 +232,10 @@ Contributions of every size are welcome: bug fixes, new invoice templates, trans
 - Add tests around GST, TDS or round-off edge cases
 - Fix a bug from the [issues](https://github.com/Hilal-11/prettyBills.pro/issues) page
 
+Read the full **[contributing guide](CONTRIBUTING.md)** for setup details, coding guidelines and the PR process. By taking part you agree to our **[Code of Conduct](CODE_OF_CONDUCT.md)**.
+
 Found a bug or have an idea? [Open an issue](https://github.com/Hilal-11/prettyBills.pro/issues/new).
-For security problems, please contact the maintainer privately instead of opening a public issue.
+For security problems, please follow our **[security policy](SECURITY.md)** and report privately instead of opening a public issue. Accessibility barriers? See **[ACCESSIBILITY.md](ACCESSIBILITY.md)**.
 
 ---
 
