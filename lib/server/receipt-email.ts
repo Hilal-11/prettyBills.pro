@@ -5,6 +5,7 @@ import { MODE_LABEL } from "@/lib/billing/modes"
 import { tdsLabel } from "@/lib/billing/tds"
 import { formatINR } from "@/lib/billing/money"
 import type { ReceiptView } from "@/lib/data/types"
+import { getSiteUrl } from "@/lib/site"
 
 /**
  * The "payment received" email: same frame as the invoice email (business
@@ -66,7 +67,7 @@ export function receiptEmail(view: ReceiptView, opts: { link?: string; attachedP
     </table>
   </td></tr>
   <tr><td style="padding:16px 4px 0;font-size:12px;line-height:1.5;color:#8b949e">
-    Reply to this email to reach ${esc(business)}.${opts.branding === false ? "" : `<br>Sent with <a href="https://prettybill.in" style="color:#8b949e">PrettyBills</a>, free GST invoices.`}
+    Reply to this email to reach ${esc(business)}.${opts.branding === false ? "" : `<br>Sent with <a href="${getSiteUrl()}" style="color:#8b949e">PrettyBills</a>, free GST invoices.`}
   </td></tr>
 </table>
 </td></tr></table>
