@@ -1,5 +1,5 @@
 import type { Invoice } from "@/lib/invoice/types"
-import { getSiteUrl } from "@/lib/site";
+import { getSiteUrl } from "@/lib/site"
 
 /** Light shape check for invoices posted by the editor. */
 export function parseInvoice(body: unknown): Invoice | null {
@@ -17,11 +17,11 @@ export function originOf(request: Request) {
 
 /**
  * The address clients should open (links in emails, WhatsApp reminders).
-  * The canonical site URL from "@/lib/site"; falls back to the request's own
+  * The canonical site URL from "@/lib/site" falls back to the request's own
    * origin when nothing is configured (for example, a preview deployment).
     */
 export function publicOrigin(request: Request) {
-    return getSiteUrl(originOf(request));
+    return getSiteUrl(originOf(request))
 }
 
 export const json = (data: unknown, status = 200) => Response.json(data, { status })
@@ -31,5 +31,5 @@ export async function actionOrigins() {
   const { headers } = await import("next/headers")
   const h = await headers()
   const own = (process.env.PRETTYBILL_ORIGIN ?? `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`).replace(/\/+$/, "")
-    return { origin: own, publicOrigin: getSiteUrl(own) };
+    return { origin: own, publicOrigin: getSiteUrl(own) }
 }
