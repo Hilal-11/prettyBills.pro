@@ -4,6 +4,7 @@ import * as React from "react"
 import Image from "next/image"
 import { MotionConfig, motion, useReducedMotion, useScroll, useSpring, useTransform } from "motion/react"
 import { LockIcon } from "lucide-react"
+import { getSiteUrl } from "@/lib/site"
 
 const ease = [0.2, 0, 0, 1] as const
 
@@ -31,6 +32,7 @@ export function ProductShowcase() {
   const frameRef = React.useRef<HTMLDivElement>(null)
   const [active, setActive] = React.useState(0)
   const [onScreen, setOnScreen] = React.useState(true)
+    const siteHost = new URL(getSiteUrl()).host
 
   React.useEffect(() => {
     const el = frameRef.current
@@ -65,7 +67,7 @@ export function ProductShowcase() {
               </span>
               <div className="mx-auto flex h-6 w-full max-w-sm items-center justify-center gap-1.5 rounded-md border bg-background px-2 text-[11px] text-muted-foreground">
                 <LockIcon className="size-3 shrink-0" aria-hidden />
-                <span className="truncate">prettybills.app</span>
+                <span className="truncate">{siteHost}</span>
               </div>
               <span className="hidden w-[46px] sm:block" aria-hidden />
             </div>
