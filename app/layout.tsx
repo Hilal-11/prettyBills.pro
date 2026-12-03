@@ -1,11 +1,11 @@
 import type { Metadata, Viewport } from "next"
 import { Geist, Geist_Mono } from "next/font/google"
 
-import { themeScript } from "@/lib/theme"
+import { getSiteUrl } from "@/lib/site"
+  import { themeScript } from "@/lib/theme"
 import { uiFontVars } from "@/lib/ui-fonts"
 
 import "./globals.css"
-import { getSiteUrl } from "@/lib/site";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
