@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { getSiteUrl } from "./site";
+import { getSiteUrl } from "./site.ts";
 
 const ENV_KEYS = [
   "NEXT_PUBLIC_SITE_URL",
   "VERCEL_PROJECT_PRODUCTION_URL",
+  "VERCEL_ENV",
   "PRETTYBILL_PUBLIC_URL",
 ] as const;
 
@@ -29,7 +30,7 @@ describe("getSiteUrl", () => {
 
   it("uses the Vercel production host when no explicit URL is set", () => {
     clearSiteEnv();
-    process.env.VERCEL_PROJECT_PRODUCTION_URL =
+    process.env.VERCEL_ENV = "production"; process.env.VERCEL_PROJECT_PRODUCTION_URL =
       "pretty-bills-pro.vercel.app";
     assert.equal(getSiteUrl(), "https://pretty-bills-pro.vercel.app");
   });
