@@ -5,6 +5,7 @@ import { CodeBlock } from "@/components/docs/code-block"
 import { Callout, Code, DocSection, Endpoint, Fields, H3, List } from "@/components/docs/content"
 import { DocsShell } from "@/components/docs/docs-shell"
 import type { DocsNavGroup } from "@/components/docs/docs-nav"
+import { getSiteUrl } from "@/lib/site"
 
 export const metadata: Metadata = {
   title: "Developer docs · PrettyBills",
@@ -43,7 +44,7 @@ const nav: DocsNavGroup[] = [
   },
 ]
 
-const ORIGIN = "https://prettybill.in"
+const ORIGIN = getSiteUrl()
 
 export default function DevelopersPage() {
   return (

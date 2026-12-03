@@ -112,7 +112,8 @@ NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
 SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 
-# Site URL (used for share links and auth redirects)
+# Canonical site URL (metadata, share links, emails, auth redirects).
+# On Vercel the production URL is used automatically when this is unset.
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
 
 # Optional: email (invoices are written to ./.data/outbox when unset)
