@@ -1,0 +1,7 @@
+# Every pull request asks the maintainer for review.
+* @Hilal-11
+
+# Sensitive areas: database schema, auth, billing and payments.
+/supabase/ @Hilal-11
+/lib/server/ @Hilal-11
+/app/api/billing/ @Hilal-11

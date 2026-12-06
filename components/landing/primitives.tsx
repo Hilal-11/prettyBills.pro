@@ -5,7 +5,6 @@ import type { VariantProps } from "class-variance-authority"
 
 import { buttonVariants } from "@/components/ui/button"
 import { trackAttrs, type AnalyticsEvent } from "@/lib/analytics"
-import Image from "next/image"
 
 /**
  * A link styled as a button. Base UI's Button enforces `role="button"`, so its

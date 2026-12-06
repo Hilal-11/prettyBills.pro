@@ -1,0 +1,25 @@
+name: 🎨 Invoice template idea
+description: Propose or contribute a new invoice template design
+title: "[Template]: "
+labels: ["template", "enhancement"]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Template name
+      placeholder: e.g. Kashmir
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Design idea
+      description: Who is it for, what style, which details make it different? Mock-ups or references are welcome.
+    validations:
+      required: true
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contribution
+      options:
+        - label: I'd like to build this template myself

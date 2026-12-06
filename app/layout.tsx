@@ -1,8 +1,11 @@
 import type { Metadata, Viewport } from "next"
 import { Geist, Geist_Mono } from "next/font/google"
 
+
 import { themeScript } from "@/lib/theme"
 import { docFontVars } from "@/lib/doc-fonts"
+import { getSiteUrl } from "@/lib/site"
+  import { themeScript } from "@/lib/theme"
 import { uiFontVars } from "@/lib/ui-fonts"
 
 import "./globals.css"
@@ -22,8 +25,7 @@ const description =
   "Make a GST-ready invoice in 30 seconds, share it on WhatsApp and get paid by UPI. Track payments, receipts, quotes and credit notes in one place. Free to start, no signup needed."
 
 export const metadata: Metadata = {
-  // PLACEHOLDER: production origin, used to build absolute Open Graph URLs.
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://prettybill.in"),
+    metadataBase: new URL(getSiteUrl()),
   title,
   description,
   applicationName: "PrettyBills",

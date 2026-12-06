@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 💬 Questions & ideas
+    url: https://github.com/Hilal-11/prettyBills.pro/discussions
+    about: Ask questions and share ideas in GitHub Discussions.
+  - name: 🔒 Report a security vulnerability
+    url: https://github.com/Hilal-11/prettyBills.pro/security/advisories/new
+    about: Please report security issues privately, not as public issues.
+  - name: 🌐 Try PrettyBills
+    url: https://pretty-bills-pro.vercel.app
+    about: Open the live app.
