@@ -43,12 +43,15 @@ const GRAIN: { d: string; opacity: number }[] = (() => {
   return paths.map((d, i) => ({ d, opacity: [0.035, 0.06, 0.1, 0.16][i] }))
 })()
 
-/** Rays: soft-edged wedges between 96° and 264° (pointing down from the top centre). */
-const RAYS: string = (() => {
+/**
+ * Rays: soft-edged wedges all the way round, so they can turn without a gap
+ * (only the lower half ever shows). Same stops for both ray layers.
+ */
+const RAY_STOPS: string = (() => {
   const rand = mulberry32(7)
   const stops: string[] = ["transparent 0deg"]
-  let a = 96
-  while (a < 258) {
+  let a = 0
+  while (a < 350) {
     const gap = 3.5 + rand() * 6
     const half = Math.min(gap / 2 - 0.4, 0.5 + rand() * 2.4)
     const at = a + gap / 2
@@ -57,8 +60,15 @@ const RAYS: string = (() => {
     a += gap
   }
   stops.push("transparent 360deg")
-  return `conic-gradient(from 0deg at 50% 0%, ${stops.join(", ")})`
+  return stops.join(", ")
 })()
+
+/** Pixel rays: the angle is animated (--rf-angle, see globals.css), so the squares stay on the grid while the wedges sweep. */
+const RAYS = `conic-gradient(from var(--rf-angle, 0deg) at 50% 0%, ${RAY_STOPS})`
+/** Glow: centred in a square that spins on the GPU. */
+const BEAMS = `conic-gradient(from 0deg at 50% 50%, ${RAY_STOPS})`
+
+// Both layers turn once every 160s (globals.css: rf-sweep, rf-spin): slow enough to read as drifting light.
 
 /** A half circle: the element is twice as wide as it is tall, so farthest-side = its half width. */
 const HALF_CIRCLE = "radial-gradient(circle farthest-side at 50% 0%, black 0%, black 52%, rgb(0 0 0 / 0.6) 80%, transparent 100%)"
@@ -95,13 +105,13 @@ export function RayField({ className }: { className?: string }) {
       </svg>
 
       {/* soft beams under the pixel rays: the same wedges, blurred */}
-      <div className="absolute inset-0 opacity-[0.07] blur-[10px] dark:opacity-[0.09]" style={{ maskImage: RAY_FADE, WebkitMaskImage: RAY_FADE }}>
-        <div className="absolute inset-0 bg-current" style={{ maskImage: RAYS, WebkitMaskImage: RAYS }} />
+      <div className="absolute inset-0 opacity-[0.07] dark:opacity-[0.09]" style={{ maskImage: RAY_FADE, WebkitMaskImage: RAY_FADE }}>
+        <div className="absolute left-0 bg-current blur-[10px] will-change-transform motion-safe:animate-[rf-spin_160s_linear_infinite]" style={{ top: -H, width: W, height: W, maskImage: BEAMS, WebkitMaskImage: BEAMS }} />
       </div>
 
       {/* the rays: solid squares + extra grain, seen only through the wedges */}
       <div className="absolute inset-0" style={{ maskImage: RAY_FADE, WebkitMaskImage: RAY_FADE }}>
-        <div className="absolute inset-0" style={{ maskImage: RAYS, WebkitMaskImage: RAYS }}>
+        <div className="absolute inset-0 motion-safe:animate-[rf-sweep_160s_linear_infinite]" style={{ maskImage: RAYS, WebkitMaskImage: RAYS }}>
           <svg className="absolute inset-0 size-full" xmlns="http://www.w3.org/2000/svg">
             <rect width="100%" height="100%" fill="url(#rf-solid)" />
             <rect width="100%" height="100%" fill="url(#rf-grain)" />

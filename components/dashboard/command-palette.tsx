@@ -97,6 +97,9 @@ export function CommandPalette({
   openShortcuts,
   openWhatsNew,
   openFeedback,
+  openNewInvoice,
+  openSetup,
+  openUpgrade,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -104,6 +107,10 @@ export function CommandPalette({
   openShortcuts: () => void
   openWhatsNew: () => void
   openFeedback: () => void
+  /** signed in: the New invoice dialog; absent for guests */
+  openNewInvoice?: () => void
+  openSetup?: () => void
+  openUpgrade?: () => void
 }) {
   const router = useRouter()
   const { toggle } = useTheme()
@@ -161,7 +168,7 @@ export function CommandPalette({
   }
 
   const actions: Entry[] = [
-    { key: "a-new", title: "New invoice", sub: "Start from your usual template", icon: FilePlus2Icon, keywords: "create make bill", run: () => go("/create") },
+    { key: "a-new", title: "New invoice", sub: "Start from your usual template", icon: FilePlus2Icon, keywords: "create make bill", run: openNewInvoice ? later(openNewInvoice) : () => go("/create") },
     { key: "a-client", title: "Add a client", sub: "GSTIN fills in the state", icon: UserPlusIcon, keywords: "new customer", run: () => go("/clients?new=1") },
     { key: "a-pay", title: "Record a payment", sub: "Against a sent invoice", icon: WalletIcon, keywords: "received paid money upi", run: () => go("/invoices?view=sent") },
     { key: "a-chase", title: "Chase overdue invoices", sub: "Remind on WhatsApp", icon: BellRingIcon, keywords: "late remind follow up", run: () => go("/invoices?view=overdue") },
@@ -179,6 +186,8 @@ export function CommandPalette({
     },
     { key: "a-settings", title: "Settings", icon: SettingsIcon, hint: `${mod} ,`, keywords: "profile account", run: later(() => openSettings("profile")) },
     { key: "a-business", title: "Business details", sub: "Name, GSTIN, address, bank", icon: BuildingIcon, keywords: "gstin company settings", run: later(() => openSettings("business")) },
+    ...(openSetup ? [{ key: "a-setup", title: "Set up workspace", sub: "Business, payment details, team and plan", icon: BuildingIcon, keywords: "onboarding logo upi bank invite team", run: later(openSetup) }] : []),
+    ...(openUpgrade ? [{ key: "a-upgrade", title: "Upgrade to Pro", sub: "Email invoices and receipts", icon: SettingsIcon, keywords: "plan billing pricing pro subscribe", run: later(openUpgrade) }] : []),
     { key: "a-font", title: "Change theme or font", sub: "Light, dark and interface font", icon: TypeIcon, keywords: "appearance preferences typeface", run: later(() => openSettings("preferences")) },
     { key: "a-dark", title: "Toggle dark mode", icon: MoonIcon, keywords: "theme light dark", run: () => toggle() },
     { key: "a-keys", title: "Keyboard shortcuts", icon: KeyboardIcon, hint: "?", keywords: "keys hotkeys", run: later(openShortcuts) },

@@ -13,6 +13,7 @@ import { SidebarTrigger } from "@/components/ui/sidebar"
 import { onEditorEvents } from "@/lib/client/editor-events"
 import { parkGuestWork } from "@/lib/client/handoff"
 import { emailInPlan, upgradeHref } from "@/lib/pricing"
+import { useUpgrade } from "@/components/pricing/use-upgrade"
 import { KEYS } from "@/lib/client/local"
 
 import { AccountDialog } from "./account-dialog"
@@ -49,18 +50,24 @@ export function InvoiceWorkspace({ invoiceId, templateId, clientId, kind, quoteI
   const ed = useEditor({ invoiceId, templateId, clientId, kind, quoteId, quoteDefaults })
   const toast = useToast()
   const router = useRouter()
+  const upgrade = useUpgrade()
   const wide = useMinWidth(1024)
   const [sendOpen, setSendOpen] = React.useState(false)
   const [previewModal, setPreviewModal] = React.useState(false)
   const [narrowTab, setNarrowTab] = React.useState<"form" | "preview">("form")
   const split = useDefaultLayout({ id: KEYS.split, storage: safeStorage, panelIds: ["preview", "editor"] })
 
-  // Emailing is Pro: everyone else goes to /pricing, and their work is kept for when they come back
+  // Emailing is Pro. Signed in: the plans open right here (the draft is saved first). Guests need an
+  // account to pay, so they go to /pricing, and their work is kept for when they come back.
   const requestSend = React.useCallback(async () => {
     if (!emailInPlan(ed.plan)) {
-      if (ed.guest) parkGuestWork()
-      else await ed.flush()
-      router.push(upgradeHref("email", ed.guest ? "/create" : window.location.pathname))
+      if (ed.guest) {
+        parkGuestWork()
+        router.push(upgradeHref("email", "/create"))
+        return
+      }
+      await ed.flush()
+      upgrade("email", window.location.pathname)
       return
     }
     const v = ed.validation
@@ -73,7 +80,7 @@ export function InvoiceWorkspace({ invoiceId, templateId, clientId, kind, quoteI
       return
     }
     setSendOpen(true)
-  }, [ed, toast, wide, router])
+  }, [ed, toast, wide, router, upgrade])
 
   const saveDraft = React.useCallback(() => {
     if (ed.guest) return ed.askAccount("save")

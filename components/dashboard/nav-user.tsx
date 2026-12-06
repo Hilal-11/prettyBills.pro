@@ -161,7 +161,7 @@ export function NavUser({ user }: { user: SessionUser | null }) {
             {shown.plan !== "Pro" && (
               <>
                 <DropdownMenuGroup>
-                  <DropdownMenuItem className={item} onClick={() => router.push("/pricing")}>
+                  <DropdownMenuItem className={item} onClick={() => ui.openUpgrade()}>
                     <SparklesIcon className="text-amber-500" />
                     Upgrade to Pro
                     <Tag tone="brand">{`From ₹${yearlyPerMonth()}/mo`}</Tag>
@@ -180,7 +180,7 @@ export function NavUser({ user }: { user: SessionUser | null }) {
                 <Building2Icon />
                 Business details
               </DropdownMenuItem>
-              <DropdownMenuItem className={item} onClick={() => router.push("/pricing")}>
+              <DropdownMenuItem className={item} onClick={() => (shown.plan === "Pro" || !user ? router.push("/pricing") : ui.openUpgrade())}>
                 <CreditCardIcon />
                 Billing & plan
                 <Tag>{shown.plan}</Tag>

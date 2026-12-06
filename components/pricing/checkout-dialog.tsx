@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input"
 import { inr, PLANS, priceOf, type PaidPlanId } from "@/lib/pricing"
 import { createClient } from "@/lib/supabase/client"
 import { dataChanged } from "@/lib/client/sync"
+import { planChanged } from "@/lib/client/workspace"
 
 export type Viewer = { name: string; email: string } | null
 
@@ -111,6 +112,7 @@ export function CheckoutDialog({ open, onOpenChange, initialPlan, viewer, return
     setState({ step: "done", renewsAt: data.renewsAt })
     window.history.replaceState(null, "", window.location.pathname)
     dataChanged("settings")
+    planChanged()
     router.refresh()
   }
 

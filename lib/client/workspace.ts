@@ -64,6 +64,18 @@ export function onSettingsChanged(cb: (patch: Partial<WorkspaceSettings>) => voi
   return () => window.removeEventListener(SETTINGS_CHANGED, handler)
 }
 
+const PLAN_CHANGED = "pb:plan-changed"
+
+/** After a checkout completes in place: an open editor re-reads the plan, so Send by email works without a reload. */
+export function planChanged() {
+  window.dispatchEvent(new Event(PLAN_CHANGED))
+}
+
+export function onPlanChanged(cb: () => void) {
+  window.addEventListener(PLAN_CHANGED, cb)
+  return () => window.removeEventListener(PLAN_CHANGED, cb)
+}
+
 /**
  * Before accounts had a database, saved details lived in this browser. The
  * first time a signed-in user's account is empty, bring them across, then

@@ -1,5 +1,6 @@
-import Link from "next/link"
 import { CrownIcon } from "lucide-react"
+
+import { UpgradeButton } from "@/components/pricing/upgrade-button"
 
 import { getCurrentUser } from "@/lib/auth/user"
 import { yearlyPerMonth } from "@/lib/pricing"
@@ -21,12 +22,9 @@ export async function SidebarUpgrade() {
         <CrownIcon className="size-3.5 text-amber-500" /> PrettyBills Pro
       </p>
       <p className="mt-0.5 text-xs text-muted-foreground">Email invoices to clients in one click, with the PDF attached. Everything else stays free.</p>
-      <Link
-        href="/pricing"
-        className="mt-2.5 flex h-7 w-full items-center justify-center rounded-md border bg-background text-xs font-medium transition-colors hover:bg-muted"
-      >
+      <UpgradeButton signedIn={!!user} className="mt-2.5 flex h-7 w-full items-center justify-center rounded-md border bg-background text-xs font-medium transition-colors hover:bg-muted">
         See plans · from ₹{yearlyPerMonth()}/mo
-      </Link>
+      </UpgradeButton>
     </div>
   )
 }

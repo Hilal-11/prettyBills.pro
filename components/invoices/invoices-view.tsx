@@ -46,6 +46,7 @@ import { ModeIcon } from "@/components/payments/mode-icon"
 import { MultiPick } from "@/components/payments/filter-bar"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { NewInvoiceLink } from "@/components/invoices/new-invoice-link"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
   DropdownMenu,
@@ -337,9 +338,9 @@ export function InvoicesView({ query, counts, rows, total, methods, clients, kpi
           <a href={exportHref} download className={cn(buttonVariants({ variant: "outline" }), "h-8 gap-1.5 px-2.5 text-[13px] font-normal")} title="Download what's shown as CSV (opens in Excel)">
             <DownloadIcon className="text-muted-foreground" /> <span className="hidden sm:inline">Export</span>
           </a>
-          <Link href="/create" className={cn(buttonVariants(), "h-8 gap-1.5 px-3 text-[13px]")}>
+          <NewInvoiceLink className={cn(buttonVariants(), "h-8 gap-1.5 px-3 text-[13px]")}>
             <PlusIcon /> <span className="hidden sm:inline">New invoice</span>
-          </Link>
+          </NewInvoiceLink>
         </div>
       </div>
 
@@ -910,9 +911,9 @@ function Empty({ view, filtered, clear }: { view: InvoiceView; filtered: boolean
         ) : (
           "cta" in e &&
           e.cta && (
-            <Link href="/create" className={cn(buttonVariants(), "mt-2 h-8 gap-1.5 px-3 text-[13px]")}>
+            <NewInvoiceLink className={cn(buttonVariants(), "mt-2 h-8 gap-1.5 px-3 text-[13px]")}>
               <PlusIcon /> Create an invoice
-            </Link>
+            </NewInvoiceLink>
           )
         )}
       </div>

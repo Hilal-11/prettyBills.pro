@@ -265,3 +265,21 @@ html[data-font="source-serif"] { --font-ui: var(--font-source-serif); }
 html[data-font="literata"] { --font-ui: var(--font-literata); }
 html[data-font="geist-mono"] { --font-ui: var(--font-geist-mono); }
 html[data-font="jetbrains"] { --font-ui: var(--font-jetbrains); }
+
+/* Hero rays (components/landing/ray-field.tsx): the pixel rays turn by
+   animating their conic angle; the glow under them spins as a layer. */
+@property --rf-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes rf-sweep {
+  to {
+    --rf-angle: 360deg;
+  }
+}
+@keyframes rf-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

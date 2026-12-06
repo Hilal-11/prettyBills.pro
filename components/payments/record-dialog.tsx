@@ -1,7 +1,6 @@
 "use client"
 
 import * as React from "react"
-import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { AlertTriangleIcon, CircleCheckIcon, LoaderIcon, SearchIcon, SendIcon } from "lucide-react"
 import { cn } from "cn"
@@ -24,7 +23,8 @@ import { formatINR, paiseToInput, percentOf, toPaise } from "@/lib/billing/money
 import { invoicesChanged } from "@/lib/client/workspace"
 import type { PaymentResult, PlanSummary } from "@/lib/data/types"
 import { rateLabel, splitWithTds, TDS_SECTIONS, tdsBase, tdsSection } from "@/lib/billing/tds"
-import { emailInPlan, upgradeHref } from "@/lib/pricing"
+import { emailInPlan } from "@/lib/pricing"
+import { useUpgrade } from "@/components/pricing/use-upgrade"
 
 import { ModeIcon } from "./mode-icon"
 
@@ -157,6 +157,7 @@ function InvoicePicker({ clientId, onPick }: { clientId?: string; onPick: (id: s
 function PaymentForm({ invoiceId, editing, onClose, onSaved, onBack }: { invoiceId: string; editing?: EditingPayment; onClose: () => void; onSaved?: (r: PaymentResult) => void; onBack?: () => void }) {
   const toast = useToast()
   const router = useRouter()
+  const upgrade = useUpgrade()
   const [ctx, setCtx] = React.useState<Ctx | null>(null)
   const [loadError, setLoadError] = React.useState<string | null>(null)
   const [key] = React.useState(() => crypto.randomUUID()) // one per dialog: a retry can't pay twice
@@ -596,9 +597,9 @@ function PaymentForm({ invoiceId, editing, onClose, onSaved, onBack }: { invoice
                 {!canEmail ? (
                   <>
                     Pro emails receipts for you.{" "}
-                    <Link href={upgradeHref("email")} className="font-medium text-brand hover:underline dark:text-[#6da2ff]">
+                    <button type="button" onClick={() => upgrade("receipt-email")} className="font-medium text-brand hover:underline dark:text-[#6da2ff]">
                       See plans
-                    </Link>{" "}
+                    </button>{" "}
                     · You can share it on WhatsApp for free after saving.
                   </>
                 ) : !inv.clientEmail ? (

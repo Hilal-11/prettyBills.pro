@@ -1,16 +1,15 @@
 "use client"
 
 import * as React from "react"
-import { useRouter } from "next/navigation"
 
 import { emailReceiptAction, receiptShareAction } from "@/app/(app)/payments/actions"
 import { useToast } from "@/components/invoice-editor/toast"
-import { upgradeHref } from "@/lib/pricing"
+import { useUpgrade } from "@/components/pricing/use-upgrade"
 
 /** Share, copy and email for one receipt, with the toasts each one needs. */
 export function useReceiptActions() {
   const toast = useToast()
-  const router = useRouter()
+  const upgrade = useUpgrade()
   const [busy, setBusy] = React.useState<string | null>(null)
 
   const whatsapp = React.useCallback(
@@ -50,10 +49,10 @@ export function useReceiptActions() {
       if (!r.ok) return toast({ title: r.error, tone: "error" })
       const e = r.email
       if (e.status === "sent") return toast({ title: `Receipt emailed to ${e.to}`, description: e.outbox ? "Email isn't set up, so it was saved to the dev outbox." : undefined, tone: "success", duration: 3500 })
-      if (e.status === "upgrade" || e.status === "limit") return toast({ title: e.message, tone: "error", duration: 6000, action: e.status === "upgrade" ? { label: "See plans", onClick: () => router.push(upgradeHref("email")) } : undefined })
+      if (e.status === "upgrade" || e.status === "limit") return toast({ title: e.message, tone: "error", duration: 6000, action: e.status === "upgrade" ? { label: "See plans", onClick: () => upgrade("receipt-email") } : undefined })
       toast({ title: "The receipt email didn't go out", description: e.message, tone: "error", duration: 6000, action: { label: "Retry", onClick: () => retry.current(receiptId) } })
     },
-    [toast, router]
+    [toast, upgrade]
   )
 
   React.useEffect(() => {

@@ -1,7 +1,6 @@
 "use client"
 
 import * as React from "react"
-import Link from "next/link"
 import { CrownIcon, LoaderIcon, RotateCcwIcon, SendIcon, TriangleAlertIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -12,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { formatDate } from "@/lib/invoice/format"
 import { formatMoney } from "@/lib/invoice/totals"
 import { RX } from "@/lib/invoice/validate"
-import { upgradeHref } from "@/lib/pricing"
+import { useUpgrade } from "@/components/pricing/use-upgrade"
 import { quoteEmailSubject, quoteLabel } from "@/lib/billing/quotes"
 
 import { sendInvoice } from "./actions"
@@ -31,6 +30,7 @@ const splitEmails = (s: string) =>
 
 export function SendDialog({ ed, open, onOpenChange }: { ed: EditorApi; open: boolean; onOpenChange: (o: boolean) => void }) {
   const toast = useToast()
+  const upgrade = useUpgrade()
   const inv = ed.invoice
   const q = inv.quote
   const amount = formatMoney(q ? ed.totals.total : ed.totals.balanceDue, { whole: true })
@@ -199,9 +199,9 @@ export function SendDialog({ ed, open, onOpenChange }: { ed: EditorApi; open: bo
               <span>
                 {state.error}
                 {state.upgrade && (
-                  <Link href={upgradeHref("email", typeof window === "undefined" ? undefined : window.location.pathname)} className="ml-1 font-semibold underline underline-offset-2">
+                  <button type="button" onClick={() => (onOpenChange(false), upgrade("email", window.location.pathname))} className="ml-1 font-semibold underline underline-offset-2">
                     See Pro plans
-                  </Link>
+                  </button>
                 )}
               </span>
             </p>

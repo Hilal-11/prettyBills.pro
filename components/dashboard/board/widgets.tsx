@@ -27,6 +27,7 @@ import { reminderAction } from "@/app/(app)/invoices/actions"
 import { StatusBadge } from "@/components/app/status"
 import { useToast } from "@/components/invoice-editor/toast"
 import { ClientChip } from "@/components/invoices/client-chip"
+import { NewInvoiceLink } from "@/components/invoices/new-invoice-link"
 import { addDays, formatDate } from "@/lib/billing/dates"
 import type { WidgetType } from "@/lib/dashboard/boards"
 import type { InvoiceSummary } from "@/lib/data/types"
@@ -221,6 +222,10 @@ function Shortcuts() {
           <a key={s.label} href={s.href} download className={cls}>
             {body}
           </a>
+        ) : s.href === "/create" ? (
+          <NewInvoiceLink key={s.label} className={cls}>
+            {body}
+          </NewInvoiceLink>
         ) : (
           <Link key={s.label} href={s.href} className={cls}>
             {body}

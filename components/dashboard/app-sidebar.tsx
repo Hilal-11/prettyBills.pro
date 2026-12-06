@@ -26,15 +26,17 @@ import {
   SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar"
-import { APP_NAME, BrandMark } from "@/components/brand"
+import { NewInvoiceLink } from "@/components/invoices/new-invoice-link"
 
 import { NotificationBell } from "@/components/notifications/inbox"
 import { useUnreadCount } from "@/lib/client/notifications"
 
 import { useDashboardUI } from "./dashboard-ui"
+import { WorkspaceHeader } from "./workspace-header"
 import { Kbd } from "./shortcuts-dialog"
 import { useKeyLabels } from "@/lib/client/platform"
 import { useOverview } from "@/lib/client/use-overview"
+import { useUserScope } from "@/lib/client/scope"
 import { EMPTY_OVERVIEW, type Overview } from "@/lib/data/types"
 import { controlItems, navGroups, type NavChild, type NavItem } from "@/lib/dashboard/data"
 import { spring } from "@/lib/motion"
@@ -52,16 +54,17 @@ export function AppSidebar({ user, upgrade }: { user: React.ReactNode; upgrade?:
   const { isMobile, setOpenMobile } = useSidebar()
   // on phones the sidebar is a sheet: close it once a page is chosen
   const done = React.useCallback(() => isMobile && setOpenMobile(false), [isMobile, setOpenMobile])
+  const uid = useUserScope()
+  const signedIn = !!uid && uid !== "guest"
 
   return (
     <Sidebar collapsible="icon" variant="inset">
       <SidebarHeader className="gap-3">
-        <BrandHeader />
-        <Link
-          href="/create"
+        <WorkspaceHeader />
+        <NewInvoiceLink
           onClick={(e) => {
-            // already on a new invoice: start another fresh one
-            if (window.location.pathname === "/create") {
+            // guests already on a new invoice: start another fresh one (signed in, the New invoice dialog opens instead)
+            if (!signedIn && window.location.pathname === "/create") {
               e.preventDefault()
               router.push(`/create?n=${Date.now().toString(36)}`)
             }
@@ -74,7 +77,7 @@ export function AppSidebar({ user, upgrade }: { user: React.ReactNode; upgrade?:
         >
           <PlusIcon />
           <span className="group-data-[collapsible=icon]:hidden">New invoice</span>
-        </Link>
+        </NewInvoiceLink>
         <div className="flex items-center gap-1.5 group-data-[collapsible=icon]:justify-center">
           <SearchButton onOpen={done} />
           <NotificationBell />
@@ -338,21 +341,4 @@ function CollapsibleNavItem({ item, pathname, overview, onNavigate }: { item: Na
   )
 }
 
-/** Brand at the top of the sidebar: the app icon and name, linking home. */
-function BrandHeader() {
-  return (
-    <SidebarMenu>
-      <SidebarMenuItem>
-        <SidebarMenuButton size="lg" tooltip="PrettyBills home" render={<Link href="/" />} className="gap-2.5 hover:bg-sidebar-accent/60">
-          <BrandMark size={32} className="group-data-[collapsible=icon]:-ml-0.5" />
-          <span className="grid min-w-0 flex-1 text-left leading-tight">
-            <span className="truncate text-[15px] font-semibold tracking-[-0.02em]">{APP_NAME}</span>
-            <span className="truncate text-[11px] text-muted-foreground">Free GST invoices</span>
-          </span>
-          <span className="ml-auto rounded border bg-background/70 px-1.5 py-0.5 text-[10px] text-muted-foreground group-data-[collapsible=icon]:hidden">Beta</span>
-        </SidebarMenuButton>
-      </SidebarMenuItem>
-    </SidebarMenu>
-  )
-}
 

@@ -12,7 +12,7 @@ import { LIMITS } from "@/lib/invoice/config"
 import { EMPTY_SETTINGS, type PaymentResult, type PlanSummary, type WorkspaceSettings } from "@/lib/data/types"
 import { formatINR } from "@/lib/billing/money"
 import { dataChanged } from "@/lib/client/sync"
-import { fetchWorkspace, importLocalData, invoicesChanged, onSettingsChanged, saveClientRemote, saveItemRemote, saveSettingsRemote } from "@/lib/client/workspace"
+import { fetchWorkspace, importLocalData, invoicesChanged, onPlanChanged, onSettingsChanged, saveClientRemote, saveItemRemote, saveSettingsRemote } from "@/lib/client/workspace"
 import { createBlankInvoice, createInvoice, partyFromClient, SEED_BUSINESS, SEED_CATALOG, SEED_CLIENTS, type CatalogItem, type Client } from "@/lib/invoice/defaults"
 import { localDateToISO, nextInvoiceNumber, uid } from "@/lib/invoice/format"
 import { computeInvoiceTotals } from "@/lib/invoice/totals"
@@ -510,6 +510,17 @@ export function useEditor(opts: EditorOptions = {}) {
 
   // defaults changed in Settings while the editor is open
   React.useEffect(() => onSettingsChanged((patch) => setDefaults((d) => ({ ...d, ...patch }))), [])
+
+  // upgraded in place (from the Send button): pick up Pro without a reload
+  React.useEffect(
+    () =>
+      onPlanChanged(() => {
+        fetchWorkspace()
+          .then((ws) => ws && setPlan(ws.plan ?? null))
+          .catch(() => {})
+      }),
+    []
+  )
 
   /**
    * "Save as my default" for business, payment, terms or signature. The
