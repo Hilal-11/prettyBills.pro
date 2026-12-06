@@ -15,6 +15,8 @@ export type AnalyticsEvent =
   | "waitlist_submit"
   | "login_click"
   | "support_click"
+  | "github_star_click"
+  | "other_product_click"
 
 export type AnalyticsProps = Record<string, string | undefined>
 

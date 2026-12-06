@@ -1,6 +1,7 @@
 import { HeroCopy } from "./hero-motion"
 import { ProductShowcase } from "./product-showcase"
 import { ArrowNudge, CtaLink } from "./primitives"
+import { RayField } from "./ray-field"
 
 export function Hero() {
   return (
@@ -9,8 +10,8 @@ export function Hero() {
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
         <div className="absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(50%_60%_at_50%_0%,color-mix(in_oklab,var(--foreground)_7%,transparent),transparent)]" />
         <div className="absolute inset-0 mx-auto max-w-[1288px] border-x border-dashed border-border/70 [mask-image:linear-gradient(to_bottom,black,transparent_85%)]" />
-        {/* dotted texture, fading out from the top */}
-        <div className="absolute inset-x-0 top-0 h-[560px] bg-[radial-gradient(var(--border)_1px,transparent_1px)] [background-size:18px_18px] [mask-image:radial-gradient(60%_70%_at_50%_0%,black,transparent)] opacity-70" />
+        {/* pixel grain in a half circle, with rays fanning out of the top */}
+        <RayField />
       </div>
 
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
