@@ -1,11 +1,9 @@
 import type { Metadata, Viewport } from "next"
 import { Geist, Geist_Mono } from "next/font/google"
 
-
-import { themeScript } from "@/lib/theme"
 import { docFontVars } from "@/lib/doc-fonts"
 import { getSiteUrl } from "@/lib/site"
-  import { themeScript } from "@/lib/theme"
+import { themeScript } from "@/lib/theme"
 import { uiFontVars } from "@/lib/ui-fonts"
 
 import "./globals.css"
