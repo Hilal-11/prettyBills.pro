@@ -23,6 +23,8 @@ import { validateInvoice, type SectionId } from "@/lib/invoice/validate"
 import { createClient } from "@/lib/supabase/client"
 
 export type View = "form" | "preview" | "both"
+/** The edit panel's tabs: what the invoice says, and how it looks. */
+export type PanelTab = "content" | "design"
 export type SaveStatus = "idle" | "saving" | "saved" | "offline" | "error" | "guest"
 /** Why a guest is being asked to log in; changes the prompt's wording. */
 export type AccountReason = "save" | "send" | "share" | "default"
@@ -92,6 +94,7 @@ export function useEditor(opts: EditorOptions = {}) {
   const [open, setOpen] = React.useState<Set<SectionId>>(new Set(["items"]))
   const [highlight, setHighlightState] = React.useState<SectionId | null>(null)
   const [view, setViewState] = React.useState<View>("both")
+  const [panelTab, setPanelTab] = React.useState<PanelTab>("design")
   const [revisionBumped, setRevisionBumped] = React.useState(false)
   // Guests (signed out) get the full editor, kept in memory only: nothing is
   // written to this browser or the server.
@@ -468,6 +471,7 @@ export function useEditor(opts: EditorOptions = {}) {
 
   /** Open a section (keeping Items), scroll to it and focus a field. */
   const focusSection = React.useCallback((id: SectionId, field?: string) => {
+    setPanelTab("content")
     setOpen(new Set<SectionId>(["items", id]))
     requestAnimationFrame(() =>
       setTimeout(() => {
@@ -616,6 +620,8 @@ export function useEditor(opts: EditorOptions = {}) {
     setHighlight,
     view,
     setView,
+    panelTab,
+    setPanelTab,
     markSent,
     applyServer,
     /** Signed out: everything stays in memory and is gone on reload. */

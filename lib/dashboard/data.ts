@@ -4,6 +4,7 @@
  * `pro` items wear the crown.
  */
 import {
+  ArrowLeftRightIcon,
   BanknoteIcon,
   BellIcon,
   BellRingIcon,
@@ -22,6 +23,7 @@ import {
   ReceiptIndianRupeeIcon,
   ReceiptTextIcon,
   RepeatIcon,
+  ScaleIcon,
   ScrollTextIcon,
   TruckIcon,
   UserCogIcon,
@@ -73,7 +75,9 @@ const allGroups: NavGroup[] = [
   {
     label: "Get paid",
     items: [
+      { id: "balances", label: "Balances", icon: ScaleIcon, href: "/balances" },
       { id: "payments", label: "Payments", icon: BanknoteIcon, href: "/payments" },
+      { id: "transactions", label: "Transactions", icon: ArrowLeftRightIcon, href: "/transactions" },
       { id: "receipts", label: "Receipts", icon: ReceiptTextIcon, href: "/receipts" },
       { id: "reminders", label: "Payment reminders", icon: BellRingIcon, href: "/reminders", pro: true },
       { id: "payment-links", label: "Payment links", icon: Link2Icon, href: "/payment-links" },

@@ -4,7 +4,8 @@ import { notFound } from "next/navigation"
 
 import { InvoiceDocument } from "@/components/landing/invoice-document"
 import { signatureFontVars } from "@/lib/fonts"
-import { templateMeta } from "@/lib/invoice/templates"
+import { PAGE, resolveDesign } from "@/lib/invoice/design"
+import { DEFAULT_TEMPLATE_ID, templateMeta } from "@/lib/invoice/templates"
 import { takePrintJob } from "@/lib/server/store"
 
 export const metadata: Metadata = { title: "Print · PrettyBills", robots: { index: false } }
@@ -23,10 +24,13 @@ async function PrintInvoice({ params }: { params: Promise<{ token: string }> }) 
   const invoice = await takePrintJob(token)
   if (!invoice) notFound()
   const receipt = templateMeta(invoice.templateId).size === "80mm"
+  // page size is a Folio option; other templates are A4
+  const folio = (invoice.templateId || DEFAULT_TEMPLATE_ID) === DEFAULT_TEMPLATE_ID
+  const width = receipt ? 302 : folio ? (PAGE[resolveDesign(invoice).pageSize] ?? PAGE.a4).width : PAGE.a4.width
   return (
     <>
       <style>{`@page{margin:0}html,body{background:transparent!important;margin:0}`}</style>
-      <div data-print-ready className={signatureFontVars} style={{ width: receipt ? 302 : 794 }}>
+      <div data-print-ready className={signatureFontVars} style={{ width }}>
         <InvoiceDocument invoice={invoice} fill={!receipt} print />
       </div>
     </>

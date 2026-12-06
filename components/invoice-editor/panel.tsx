@@ -2,18 +2,16 @@
 
 import * as React from "react"
 import { motion } from "motion/react"
-import { ChevronUpIcon, InfoIcon, SendIcon } from "lucide-react"
+import { ChevronUpIcon, InfoIcon, PaletteIcon, PencilLineIcon } from "lucide-react"
 import { cn } from "cn"
 
-import { ProMark } from "@/components/app/premium"
-import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { formatMoney } from "@/lib/invoice/totals"
-import { emailInPlan } from "@/lib/pricing"
-import { stagger, rise } from "@/lib/motion"
+import { spring, stagger, rise } from "@/lib/motion"
 
 import { CreatedFrom, QuoteBanner, QuoteDetailsSection } from "@/components/quotes/editor-parts"
 
+import { DesignPanel } from "./design-panel"
 import { PaymentsCard } from "./payments-card"
 import { BusinessSection } from "./sections/business"
 import { ClientSection } from "./sections/client"
@@ -24,14 +22,28 @@ import { NotesSection } from "./sections/notes"
 import { PaymentSection } from "./sections/payment"
 import { SignatureSection } from "./sections/signature"
 import { TaxSection } from "./sections/tax"
-import type { EditorApi } from "./use-editor"
+import { PanelHeader } from "./toolbar"
+import type { EditorApi, PanelTab } from "./use-editor"
 
-/** The edit panel: sections and the sticky totals footer. */
-export function EditPanel({ ed, onSend, onSaveDraft, wide }: { ed: EditorApi; onSend: () => void; onSaveDraft: () => void; wide?: boolean }) {
+/**
+ * The edit panel: actions on top, then Content (what the invoice says) and
+ * Design (how it looks), and the totals at the bottom. `desktop` shows the
+ * panel controls; `expanded` is the form-only view.
+ */
+export function EditPanel({ ed, onSend, onSaveDraft, desktop = false, expanded = false }: { ed: EditorApi; onSend: () => void; onSaveDraft: () => void; desktop?: boolean; expanded?: boolean }) {
+  const design = ed.panelTab === "design"
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable] [scrollbar-width:thin]">
-        <div className={cn("mx-auto px-4 pt-1 pb-6", wide ? "max-w-[760px]" : "")}>
+    <div className="@container/panel flex h-full min-h-0 min-w-0 flex-col bg-background">
+      <PanelHeader ed={ed} wide={desktop} onSend={onSend} onSaveDraft={onSaveDraft} />
+      <PanelTabs value={ed.panelTab} onChange={ed.setPanelTab} />
+      <div className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto [scrollbar-gutter:stable]">
+        <div className={cn("mx-auto px-4 pt-1 pb-6", expanded ? "max-w-[760px]" : "")}>
+          {design ? (
+            <div className="mt-3">
+              <DesignPanel ed={ed} />
+            </div>
+          ) : (
+          <>
           {ed.isQuote ? <QuoteBanner ed={ed} /> : ed.invoice.source ? <CreatedFrom source={ed.invoice.source} /> : null}
 
           {!ed.isQuote && ed.invoice.sentAt && (
@@ -60,18 +72,45 @@ export function EditPanel({ ed, onSend, onSaveDraft, wide }: { ed: EditorApi; on
               </motion.div>
             ))}
           </motion.div>
+          </>
+          )}
         </div>
       </div>
 
-      <StickyFooter ed={ed} onSend={onSend} onSaveDraft={onSaveDraft} />
+      <StickyFooter ed={ed} />
     </div>
   )
 }
 
-function StickyFooter({ ed, onSend, onSaveDraft }: { ed: EditorApi; onSend: () => void; onSaveDraft: () => void }) {
+function PanelTabs({ value, onChange }: { value: PanelTab; onChange: (v: PanelTab) => void }) {
+  const tabs: { value: PanelTab; label: string; icon: typeof PaletteIcon }[] = [
+    { value: "design", label: "Design", icon: PaletteIcon },
+    { value: "content", label: "Content", icon: PencilLineIcon },
+  ]
+  return (
+    <div role="tablist" aria-label="Panel" className="flex shrink-0 gap-1 border-b px-3 py-2">
+      {tabs.map((t) => (
+        <button
+          key={t.value}
+          type="button"
+          role="tab"
+          aria-selected={value === t.value}
+          onClick={() => onChange(t.value)}
+          className={cn(
+            "relative isolate flex flex-1 items-center justify-center gap-1.5 rounded-lg py-1.5 text-[13px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+            value === t.value ? "text-foreground" : "text-foreground/60 hover:bg-muted/60 hover:text-foreground"
+          )}
+        >
+          {value === t.value && <motion.span layoutId="panel-tab" transition={spring} className="absolute inset-0 -z-10 rounded-lg border bg-muted shadow-xs" />}
+          <t.icon className="size-3.5" /> {t.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function StickyFooter({ ed }: { ed: EditorApi }) {
   const t = ed.totals
-  const sendLabel = ed.mode === "quote" ? (ed.quote?.status === "sent" ? "Send again" : "Send quote") : ed.mode === "proforma" ? (ed.quote?.status === "sent" ? "Send again" : "Send proforma") : "Send invoice"
-  const canSend = !ed.isQuote || !ed.quote || ed.quote.status === "draft" || ed.quote.status === "sent"
   return (
     <div className="flex shrink-0 items-center gap-3 border-t bg-background/95 px-4 py-2.5 backdrop-blur">
       <Popover>
@@ -110,15 +149,6 @@ function StickyFooter({ ed, onSend, onSaveDraft }: { ed: EditorApi; onSend: () =
           </dl>
         </PopoverContent>
       </Popover>
-      {!ed.locked && (
-        <Button variant="outline" className="h-8 shrink-0 text-[13px]" onClick={onSaveDraft}>
-          Save draft
-        </Button>
-      )}
-      <Button className="h-8 shrink-0 text-[13px]" disabled={!canSend} onClick={onSend} title={emailInPlan(ed.plan) ? undefined : "Emailing is a Pro feature"}>
-        <SendIcon /> {sendLabel}
-        {!emailInPlan(ed.plan) && <ProMark />}
-      </Button>
     </div>
   )
 }

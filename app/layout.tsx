@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next"
 import { Geist, Geist_Mono } from "next/font/google"
 
 import { themeScript } from "@/lib/theme"
+import { docFontVars } from "@/lib/doc-fonts"
 import { uiFontVars } from "@/lib/ui-fonts"
 
 import "./globals.css"
@@ -46,7 +47,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en-IN" data-scroll-behavior="smooth" className={`${geistSans.variable} ${geistMono.variable} ${uiFontVars} h-full antialiased`} suppressHydrationWarning>
+    <html lang="en-IN" data-scroll-behavior="smooth" className={`${geistSans.variable} ${geistMono.variable} ${uiFontVars} ${docFontVars} h-full antialiased`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

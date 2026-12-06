@@ -4,8 +4,10 @@ import Link from "next/link"
 import { redirect } from "next/navigation"
 import {
   AlarmClockIcon,
+  ArrowDownLeftIcon,
+  ArrowLeftRightIcon,
   ArrowRightIcon,
-  ChartColumnIcon,
+  ArrowUpRightIcon,
   ChartLineIcon,
   ChevronDownIcon,
   ChevronUpIcon,
@@ -29,11 +31,12 @@ import { ClientPanel } from "@/components/clients/client-panel"
 import { ClientTabs, type ClientTab } from "@/components/clients/client-tabs"
 import { QuotesGrid } from "@/components/quotes/quotes-grid"
 import { clientQuoteCount, clientQuotes } from "@/lib/server/db/quotes"
-import { AgeingChart, CashflowChart, DaysToPayChart, MethodsChart, Quiet } from "@/components/dashboard/board/lazy-charts"
+import { CashflowChart, DaysToPayChart, MethodsChart, Quiet } from "@/components/dashboard/board/lazy-charts"
 import { InvoiceRows } from "@/components/dashboard/board/widgets"
-import { ModeIcon } from "@/components/payments/mode-icon"
 import { PaymentsTable } from "@/components/payments/payments-table"
 import { RecordPaymentButton } from "@/components/payments/record-button"
+import { AgeingBar } from "@/components/money/ageing-bar"
+import { TransactionsGrid } from "@/components/money/transactions-grid"
 import { Timeline } from "@/components/payments/timeline"
 import { buttonVariants } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -44,11 +47,13 @@ import { STATEMENT_PERIODS, statementPeriod, type StatementPeriod } from "@/lib/
 import { STATEMENT_KIND, type StatementRow } from "@/lib/billing/ledger"
 import { MODE_LABEL } from "@/lib/billing/modes"
 import { formatINR } from "@/lib/billing/money"
-import type { InvoiceSummary, PaymentRow } from "@/lib/data/types"
+import { summarize, txnHref, type Transaction } from "@/lib/billing/transactions"
+import type { InvoiceSummary } from "@/lib/data/types"
 import { formatMoney } from "@/lib/invoice/totals"
 import { clientBalance, clientStatement, getClient } from "@/lib/server/db/clients"
 import { clientCredits } from "@/lib/server/db/credit-notes"
 import { listInvoices } from "@/lib/server/db/invoices"
+import { listTransactions } from "@/lib/server/db/money"
 import { listActivity, listPayments } from "@/lib/server/db/payments"
 import { dbMessage } from "@/lib/server/db/util"
 import { getSettings, listClients } from "@/lib/server/db/workspace"
@@ -57,7 +62,7 @@ import { getSession } from "@/lib/server/session"
 export const metadata: Metadata = { title: "Client" }
 
 const PERIOD_LABEL: Record<StatementPeriod, string> = { this_fy: "This FY", last_fy: "Last FY", this_month: "This month", last_month: "Last month", custom: "Custom" }
-const TAB_IDS: ClientTab[] = ["overview", "invoices", "quotes", "payments", "statement", "activity"]
+const TAB_IDS: ClientTab[] = ["overview", "invoices", "quotes", "payments", "transactions", "statement", "activity"]
 
 const money = (p: number) => formatMoney(p, { whole: true })
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`
@@ -92,6 +97,7 @@ async function ClientBody({ params, searchParams }: { params: PageProps<"/client
     Awaited<ReturnType<typeof listClients>>,
     Awaited<ReturnType<typeof clientCredits>>,
     number,
+    Awaited<ReturnType<typeof listTransactions>>,
   ]
   try {
     // one round: nothing here depends on anything else
@@ -104,6 +110,7 @@ async function ClientBody({ params, searchParams }: { params: PageProps<"/client
       listClients(db).catch(() => []),
       clientCredits(db, id).catch(() => []),
       clientQuoteCount(db, id).catch(() => 0),
+      listTransactions(db, clientTxns(id)).catch(() => ({ transactions: [], capped: false })),
     ])
   } catch (error) {
     return (
@@ -112,7 +119,7 @@ async function ClientBody({ params, searchParams }: { params: PageProps<"/client
       </PageShell>
     )
   }
-  const [client, balance, { invoices }, { payments }, settings, all, credits, quoteCount] = data
+  const [client, balance, { invoices }, { payments }, settings, all, credits, quoteCount, { transactions }] = data
   if (!client) {
     return (
       <PageShell crumbs={[{ label: "Clients", href: "/clients" }, { label: "Client" }]}>
@@ -171,6 +178,7 @@ async function ClientBody({ params, searchParams }: { params: PageProps<"/client
               { id: "invoices", label: "Invoices", count: invoices.length },
               { id: "quotes", label: "Quotes", count: quoteCount },
               { id: "payments", label: "Payments", count: payments.length },
+              { id: "transactions", label: "Transactions", count: transactions.filter((t) => t.status !== "deleted").length },
               { id: "statement", label: "Statement" },
               { id: "activity", label: "Activity" },
             ]}
@@ -184,9 +192,10 @@ async function ClientBody({ params, searchParams }: { params: PageProps<"/client
             }
           >
             {tab === "overview" ? (
-              <Overview id={id} balance={balance} charts={charts} invoices={invoices} payments={payments} lastPayment={profile.lastPayment} />
+              <Overview id={id} balance={balance} charts={charts} invoices={invoices} transactions={transactions} lastPayment={profile.lastPayment} />
             ) : (
               <div className="p-4 sm:p-5">
+                {tab === "transactions" && <TransactionsTab id={id} />}
                 {tab === "invoices" && <InvoicesTab id={id} />}
                 {tab === "quotes" && <QuotesTab id={id} />}
                 {tab === "payments" && <PaymentsTab id={id} />}
@@ -222,20 +231,20 @@ function Overview({
   balance,
   charts,
   invoices,
-  payments,
+  transactions,
   lastPayment,
 }: {
   id: string
   balance: Awaited<ReturnType<typeof clientBalance>>
   charts: ReturnType<typeof buildDashboard>
   invoices: InvoiceSummary[]
-  payments: PaymentRow[]
+  transactions: Transaction[]
   lastPayment: string | null
 }) {
   const overdue = invoices.filter((i) => i.bucket === "overdue").sort((a, b) => (b.daysPastDue ?? 0) - (a.daysPastDue ?? 0))
   const open = invoices.filter((i) => i.bucket === "sent" && i.balanceDue > 0).sort((a, b) => (a.dueDate ?? "").localeCompare(b.dueDate ?? ""))
   const recent = [...invoices].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 6)
-  const latestPayments = [...payments].sort((a, b) => b.paidOn.localeCompare(a.paidOn) || b.createdAt.localeCompare(a.createdAt)).slice(0, 6)
+  const latest = transactions.filter((t) => t.status !== "deleted").slice(0, 6)
   const base = `/clients/${encodeURIComponent(id)}`
   return (
     <>
@@ -246,6 +255,7 @@ function Overview({
         <StatTile label="Outstanding" value={money(balance.outstanding)} full={formatINR(balance.outstanding)} note={balance.outstanding ? "Still to collect" : "All settled"} href={`${base}?tab=statement`} />
         <StatTile label="Overdue" value={money(balance.overdue)} full={formatINR(balance.overdue)} tone={balance.overdue ? "danger" : undefined} note={balance.overdueInvoices ? `${plural(balance.overdueInvoices, "invoice")} past due` : "Nothing late"} />
       </StatStrip>
+      {balance.outstanding > 0 && <AgeingBar ageing={charts.ageing} title="Balance by age" hrefFor={(key) => `/balances?age=${key}`} />}
       <div className="-mr-px grid grid-cols-1 xl:grid-cols-2 2xl:grid-cols-3">
         <OverviewCard title="Billed vs received" icon={ChartLineIcon} className="xl:col-span-2">
           <CashflowChart data={charts.monthly} tall />
@@ -260,35 +270,42 @@ function Overview({
             <Quiet>Nothing unpaid. Every invoice to this client is settled.</Quiet>
           )}
         </OverviewCard>
-        <OverviewCard title="Owed, by age" icon={ChartColumnIcon}>
-          <AgeingChart ageing={charts.ageing} />
-        </OverviewCard>
-        <OverviewCard title="Recent payments" icon={ReceiptTextIcon} href={`${base}?tab=payments`} link="All payments">
-          {latestPayments.length ? (
+        <OverviewCard title="Recent transactions" icon={ArrowLeftRightIcon} href={`${base}?tab=transactions`} link="All transactions" className="2xl:col-span-2">
+          {latest.length ? (
             <ul className="divide-y">
-              {latestPayments.map((p) => (
-                <li key={p.id}>
-                  <Link href={p.receiptId ? `/receipts/${p.receiptId}` : `/invoices/${p.invoiceId}`} className="flex items-center gap-3 px-4 py-2.5 text-[13px] transition-colors hover:bg-muted/40">
-                    <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                      <ModeIcon mode={p.mode} className="size-3.5" />
-                    </span>
-                    <span className="grid min-w-0 flex-1">
-                      <span className="truncate font-medium">
-                        {MODE_LABEL[p.mode]}
-                        {p.reference ? <span className="font-normal text-muted-foreground"> · {p.reference}</span> : null}
+              {latest.map((t) => {
+                const out = t.kind === "refund"
+                return (
+                  <li key={`${t.kind}-${t.id}`}>
+                    <Link href={txnHref(t)} className="flex items-center gap-3 px-4 py-2.5 text-[13px] transition-colors hover:bg-muted/40">
+                      <span className={cn("grid size-7 shrink-0 place-items-center rounded-lg", out ? "bg-amber-500/12 text-amber-700 dark:text-amber-400" : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400")}>
+                        {out ? <ArrowUpRightIcon className="size-3.5" /> : <ArrowDownLeftIcon className="size-3.5" />}
                       </span>
-                      <span className="truncate text-xs text-muted-foreground tabular-nums">
-                        {formatDate(p.paidOn)} · {p.invoiceNumber}
-                        {p.receiptNumber ? ` · ${p.receiptNumber}` : ""}
+                      <span className="grid min-w-0 flex-1">
+                        <span className="truncate font-medium">
+                          {out ? "Refund" : "Payment"}
+                          <span className="font-normal text-muted-foreground">
+                            {" "}
+                            · {MODE_LABEL[t.mode]}
+                            {t.reference ? ` · ${t.reference}` : ""}
+                          </span>
+                        </span>
+                        <span className="truncate text-xs text-muted-foreground tabular-nums">
+                          {formatDate(t.date)} · {t.docNumber}
+                          {t.receiptNumber ? ` · ${t.receiptNumber}` : ""}
+                        </span>
                       </span>
-                    </span>
-                    <span className="shrink-0 font-semibold tabular-nums">{formatINR(p.amount)}</span>
-                  </Link>
-                </li>
-              ))}
+                      <span className={cn("shrink-0 font-semibold tabular-nums", out ? "text-amber-700 dark:text-amber-400" : "text-emerald-700 dark:text-emerald-400")}>
+                        {out ? "−" : "+"}
+                        {formatINR(t.amount)}
+                      </span>
+                    </Link>
+                  </li>
+                )
+              })}
             </ul>
           ) : (
-            <Quiet>No payments recorded for this client yet.</Quiet>
+            <Quiet>No payments or refunds for this client yet.</Quiet>
           )}
         </OverviewCard>
         <OverviewCard title="How they pay" icon={WalletIcon}>
@@ -297,7 +314,7 @@ function Overview({
         <OverviewCard title="Days to get paid" icon={HourglassIcon}>
           <DaysToPayChart data={charts.daysToPay} />
         </OverviewCard>
-        <OverviewCard title="Recent invoices" icon={FileTextIcon} href={`${base}?tab=invoices`} link="All invoices">
+        <OverviewCard title="Recent invoices" icon={FileTextIcon} href={`${base}?tab=invoices`} link="All invoices" className="xl:col-span-2 2xl:col-span-2">
           {recent.length ? <InvoiceRows invoices={recent} kind="recent" /> : <Quiet>No invoices for this client yet.</Quiet>}
         </OverviewCard>
       </div>
@@ -348,6 +365,20 @@ async function PaymentsTab({ id }: { id: string }) {
   if (!payments.length) return <EmptyState icon={ReceiptTextIcon} title="No payments yet" body="Payments you record on this client's invoices show up here, each with its receipt." />
   return <PaymentsTable payments={payments} showClient={false} />
 }
+
+async function TransactionsTab({ id }: { id: string }) {
+  const session = (await getSession())!
+  const { transactions } = await listTransactions(session.db, { ...clientTxns(id), deleted: true })
+  if (!transactions.length) return <EmptyState icon={ArrowLeftRightIcon} title="No transactions yet" body="Payments you record on this client's invoices, and refunds you pay them from credit notes, show up here." />
+  return (
+    <div className="-m-4 flex min-h-96 flex-col sm:-m-5">
+      <TransactionsGrid rows={transactions} summary={summarize(transactions)} showClient={false} />
+    </div>
+  )
+}
+
+/** Every payment and refund for one client, any date. */
+const clientTxns = (id: string) => ({ from: null, to: null, clients: [id], modes: [], q: "", direction: "all" as const, deleted: false })
 
 async function StatementTab({ id, sp }: { id: string; sp: Record<string, string | string[] | undefined> }) {
   const session = (await getSession())!

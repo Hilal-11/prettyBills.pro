@@ -2,14 +2,14 @@
 
 import Link from "next/link"
 import { motion } from "motion/react"
-import { ActivityIcon, FileTextIcon, LayoutGridIcon, ReceiptTextIcon, ScrollTextIcon, WalletIcon, type LucideIcon } from "lucide-react"
+import { ActivityIcon, ArrowLeftRightIcon, FileTextIcon, LayoutGridIcon, ReceiptTextIcon, ScrollTextIcon, WalletIcon, type LucideIcon } from "lucide-react"
 import { cn } from "cn"
 
 import { spring } from "@/lib/motion"
 
-export type ClientTab = "overview" | "invoices" | "quotes" | "payments" | "statement" | "activity"
+export type ClientTab = "overview" | "invoices" | "quotes" | "payments" | "transactions" | "statement" | "activity"
 
-const ICON: Record<ClientTab, LucideIcon> = { overview: LayoutGridIcon, invoices: FileTextIcon, quotes: ScrollTextIcon, payments: WalletIcon, statement: ReceiptTextIcon, activity: ActivityIcon }
+const ICON: Record<ClientTab, LucideIcon> = { overview: LayoutGridIcon, invoices: FileTextIcon, quotes: ScrollTextIcon, payments: WalletIcon, transactions: ArrowLeftRightIcon, statement: ReceiptTextIcon, activity: ActivityIcon }
 
 /** Underlined section tabs on a client's page; the underline glides between them. */
 export function ClientTabs({ base, active, tabs }: { base: string; active: ClientTab; tabs: { id: ClientTab; label: string; count?: number }[] }) {

@@ -22,7 +22,7 @@ import { EditPanel } from "./panel"
 import { Preview } from "./preview"
 import { SendDialog } from "./send-dialog"
 import { useToast } from "./toast"
-import { TopBar } from "./toolbar"
+import { CanvasActions, CanvasBar } from "./toolbar"
 import { useEditor, type EditorOptions, type View } from "./use-editor"
 
 /** localStorage that never throws (private mode, quota). */
@@ -139,37 +139,36 @@ export function InvoiceWorkspace({ invoiceId, templateId, clientId, kind, quoteI
   if (!ed.ready) return <WorkspaceSkeleton />
   if (ed.notFound) return <EditorNotFound quote={!!(kind || quoteId)} />
 
-  const panel = <EditPanel ed={ed} onSend={requestSend} onSaveDraft={saveDraft} />
+  const panel = <EditPanel ed={ed} onSend={requestSend} onSaveDraft={saveDraft} desktop={wide} />
+  // the canvas has no toolbar of its own: number and status float top-left, actions live in the panel
+  const canvas = <Preview ed={ed} overlay={<><CanvasBar ed={ed} /><CanvasActions ed={ed} onSend={requestSend} /></>} />
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <TopBar ed={ed} wide={wide} onSend={requestSend} />
-
       {wide ? (
         ed.view === "both" ? (
           <ResizablePanelGroup orientation="horizontal" className="min-h-0 flex-1" defaultLayout={split.defaultLayout} onLayoutChanged={split.onLayoutChanged}>
-            <ResizablePanel id="preview" defaultSize="55%" minSize={420}>
-              <Preview ed={ed} />
+            <ResizablePanel id="preview" defaultSize="62%" minSize={420}>
+              {canvas}
             </ResizablePanel>
             <ResizableHandle withHandle className="transition-colors hover:bg-brand/40 data-[separator=active]:bg-brand" />
-            <ResizablePanel id="editor" defaultSize="45%" minSize={400}>
+            <ResizablePanel id="editor" defaultSize="38%" minSize={380}>
               {panel}
             </ResizablePanel>
           </ResizablePanelGroup>
         ) : ed.view === "form" ? (
           <div className="relative min-h-0 flex-1">
-            <EditPanel ed={ed} onSend={requestSend} onSaveDraft={saveDraft} wide />
+            <EditPanel ed={ed} onSend={requestSend} onSaveDraft={saveDraft} desktop expanded />
             <Button variant="outline" className="absolute right-6 bottom-20 h-9 gap-1.5 rounded-full bg-background px-4 text-[13px] shadow-lg" onClick={() => setPreviewModal(true)}>
               <EyeIcon /> Preview
             </Button>
           </div>
         ) : (
-          <div className="min-h-0 flex-1">
-            <Preview ed={ed} />
-          </div>
+          <div className="min-h-0 flex-1">{canvas}</div>
         )
       ) : (
         <div className="flex min-h-0 flex-1 flex-col">
+          <CanvasBar ed={ed} floating={false} />
           <div className="flex justify-center border-b p-2">
             <Segmented
               label="View"

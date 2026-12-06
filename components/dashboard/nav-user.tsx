@@ -11,7 +11,6 @@ import {
   CreditCardIcon,
   GiftIcon,
   KeyboardIcon,
-  LanguagesIcon,
   LifeBuoyIcon,
   LoaderCircleIcon,
   LogInIcon,
@@ -28,6 +27,7 @@ import {
 } from "lucide-react"
 
 import { ProBadge } from "@/components/app/premium"
+import { useUnreadCount } from "@/lib/client/notifications"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import {
   DropdownMenu,
@@ -190,10 +190,10 @@ export function NavUser({ user }: { user: SessionUser | null }) {
                 Team members
                 <Tag>Soon</Tag>
               </DropdownMenuItem>
-              <DropdownMenuItem className={item} disabled>
+              <DropdownMenuItem className={item} onClick={() => router.push("/notifications")}>
                 <BellIcon />
                 Notifications
-                <Tag>Soon</Tag>
+                <UnreadTag />
               </DropdownMenuItem>
               <DropdownMenuItem className={item} onClick={() => ui.openSettings("preferences")}>
                 <SettingsIcon />
@@ -220,26 +220,6 @@ export function NavUser({ user }: { user: SessionUser | null }) {
                     </DropdownMenuRadioItem>
                     <DropdownMenuRadioItem value="system" className={item}>
                       <MonitorIcon /> System
-                    </DropdownMenuRadioItem>
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuSubContent>
-              </DropdownMenuSub>
-              <DropdownMenuSub>
-                <DropdownMenuSubTrigger className={item}>
-                  <LanguagesIcon />
-                  Language
-                  <span className="ml-auto text-[11px] text-muted-foreground">English</span>
-                </DropdownMenuSubTrigger>
-                <DropdownMenuSubContent className="min-w-36 rounded-xl p-1.5">
-                  <DropdownMenuRadioGroup value="en">
-                    <DropdownMenuRadioItem value="en" className={item}>
-                      English
-                    </DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="hi" className={item}>
-                      हिन्दी
-                    </DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="ur" className={item}>
-                      اردو
                     </DropdownMenuRadioItem>
                   </DropdownMenuRadioGroup>
                 </DropdownMenuSubContent>
@@ -324,6 +304,12 @@ export function NavUserSkeleton() {
       </div>
     </div>
   )
+}
+
+/** The unread count beside Notifications in the menu (nothing when there's none). */
+function UnreadTag() {
+  const n = useUnreadCount()
+  return n ? <Tag tone="brand">{n > 99 ? "99+" : n}</Tag> : null
 }
 
 function Tag({ children, tone }: { children: React.ReactNode; tone?: "brand" }) {

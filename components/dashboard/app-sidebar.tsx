@@ -28,6 +28,9 @@ import {
 } from "@/components/ui/sidebar"
 import { APP_NAME, BrandMark } from "@/components/brand"
 
+import { NotificationBell } from "@/components/notifications/inbox"
+import { useUnreadCount } from "@/lib/client/notifications"
+
 import { useDashboardUI } from "./dashboard-ui"
 import { Kbd } from "./shortcuts-dialog"
 import { useKeyLabels } from "@/lib/client/platform"
@@ -72,7 +75,10 @@ export function AppSidebar({ user, upgrade }: { user: React.ReactNode; upgrade?:
           <PlusIcon />
           <span className="group-data-[collapsible=icon]:hidden">New invoice</span>
         </Link>
-        <SearchButton onOpen={done} />
+        <div className="flex items-center gap-1.5 group-data-[collapsible=icon]:justify-center">
+          <SearchButton onOpen={done} />
+          <NotificationBell />
+        </div>
       </SidebarHeader>
 
       <SidebarContent className="gap-0">
@@ -93,8 +99,8 @@ export function AppSidebar({ user, upgrade }: { user: React.ReactNode; upgrade?:
 }
 
 /**
- * Pinned to the bottom of the nav: Team members, Notifications, Languages,
- * Keyboard shortcuts and Developer docs (flags from config/features.ts), then
+ * Pinned to the bottom of the nav: Team members, Notifications (with the
+ * unread count; the bell beside Search opens the same inbox), Keyboard shortcuts and Developer docs (flags from config/features.ts), then
  * Themes and Settings. Themes opens Settings → Preferences (light / dark /
  * system and the interface font); Settings opens the dialog, like Ctrl/⌘ ,.
  */
@@ -111,9 +117,15 @@ function AppControls({ onNavigate }: { onNavigate: () => void }) {
       <SidebarMenu>
         {controlItems
           .filter((i) => i.id !== "api-docs")
-          .map((item) => (
-            <NavLink key={item.id} item={item} active={false} onNavigate={onNavigate} />
-          ))}
+          .map((item) =>
+            item.id === "notifications" && !item.soon ? (
+              <React.Suspense key={item.id} fallback={<NavLink item={item} active={false} onNavigate={onNavigate} />}>
+                <NotificationsLink item={item} onNavigate={onNavigate} />
+              </React.Suspense>
+            ) : (
+              <NavLink key={item.id} item={item} active={false} onNavigate={onNavigate} />
+            )
+          )}
         <SidebarMenuItem>
           <SidebarMenuButton
             tooltip="Keyboard shortcuts"
@@ -154,6 +166,13 @@ function AppControls({ onNavigate }: { onNavigate: () => void }) {
   )
 }
 
+/** Notifications in the bottom nav: the full page, with the unread count. */
+function NotificationsLink({ item, onNavigate }: { item: NavItem; onNavigate: () => void }) {
+  const pathname = usePathname()
+  const unread = useUnreadCount()
+  return <NavLink item={item} count={unread} active={!!item.href && isOn(pathname, item.href)} onNavigate={onNavigate} />
+}
+
 /** Opens the ⌘K palette: invoices, clients, receipts, pages and actions. */
 function SearchButton({ onOpen }: { onOpen: () => void }) {
   const { openSearch } = useDashboardUI()
@@ -166,7 +185,7 @@ function SearchButton({ onOpen }: { onOpen: () => void }) {
         openSearch()
       }}
       aria-keyshortcuts="Control+K Meta+K"
-      className="flex h-8 items-center gap-2 rounded-md border bg-background/60 px-2.5 text-[13px] text-muted-foreground transition-colors hover:bg-background hover:text-foreground group-data-[collapsible=icon]:hidden"
+      className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md border bg-background/60 px-2.5 text-[13px] text-muted-foreground transition-colors hover:bg-background hover:text-foreground group-data-[collapsible=icon]:hidden"
     >
       <SearchIcon className="size-3.5" />
       Search

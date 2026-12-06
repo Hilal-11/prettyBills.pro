@@ -1,23 +1,19 @@
 import { after } from "next/server"
 
 import { billingMessage } from "@/lib/billing/errors"
-import { formatMoney, computeInvoiceTotals } from "@/lib/invoice/totals"
-import { respondToQuote, sharedQuote } from "@/lib/server/db/quotes"
+import { respondToQuote } from "@/lib/server/db/quotes"
 import { DbError } from "@/lib/server/db/util"
-import { emailConfigured, sendEmail } from "@/lib/server/email"
 import { json, publicOrigin } from "@/lib/server/http"
-import { quoteResponseEmail } from "@/lib/server/invoice-email"
+import { sendPendingSoon } from "@/lib/server/notify"
 import { clientIp, rateLimit } from "@/lib/server/rate-limit"
 import { createClient } from "@/lib/supabase/server"
-
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
 /**
  * The client's Accept / Decline on /q/<token>. Rate limited (5 a minute per
  * IP); the database checks the token, the link, the status and that it's the
  * first answer, and stores the revision the client saw. The business is told
- * in-app (the activity log) and by email to the address printed on the quote,
- * which doesn't count toward the client email allowance.
+ * through notifications: in the app, and by email to their account address
+ * unless they turned it off (doesn't count toward the client email allowance).
  */
 export async function POST(request: Request, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params
@@ -37,28 +33,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
   const db = await createClient()
   try {
     const res = await respondToQuote(db, { token, action, name: name || null, comment: comment || null, ip: ip === "local" ? null : ip, userAgent: request.headers.get("user-agent")?.slice(0, 300) ?? null })
-    const origin = publicOrigin(request)
-    const shared = await sharedQuote(db, token).catch(() => null)
-    after(async () => {
-      // after the answer is saved; a failed email never changes it
-      const to = shared?.document.from.email
-      if (!shared || !to || !EMAIL.test(to) || !emailConfigured()) return
-      const mail = quoteResponseEmail({
-        business: shared.document.from.name,
-        number: shared.number,
-        kind: shared.kind,
-        action: res.status,
-        name: res.name,
-        comment: res.comment,
-        amount: formatMoney(computeInvoiceTotals(shared.document).total, { whole: true }),
-        expired: res.expired,
-        link: `${origin}/quotes`,
-        autoConverted: res.autoConverted,
-      })
-      await sendEmail({ fromName: "PrettyBills", to: [to], subject: mail.subject, html: mail.html, text: mail.text, idempotencyKey: `quote-response-${token.slice(0, 24)}`, tags: [{ name: "kind", value: "quote_response" }] }).catch((e) =>
-        console.warn("[quotes] owner notification failed:", (e as Error).message)
-      )
-    })
+    // the owner hears about it through notifications (a database trigger on the answer), by email if they want it
+    after(() => sendPendingSoon(publicOrigin(request)))
     return json({ ok: true, status: res.status, respondedAt: res.respondedAt, name: res.name, comment: res.comment })
   } catch (error) {
     if (error instanceof DbError && error.billing) return json({ error: billingMessage(error.billing, error.detail), code: error.billing }, error.billing === "LINK_INACTIVE" ? 404 : 409)

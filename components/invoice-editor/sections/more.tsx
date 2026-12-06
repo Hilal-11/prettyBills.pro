@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { LIMITS } from "@/lib/invoice/config"
 import { uid } from "@/lib/invoice/format"
+import { LANGUAGES } from "@/lib/invoice/i18n"
+import type { InvoiceLanguage } from "@/lib/invoice/types"
 
 import { Field, Segmented, SelectField, TextField } from "../fields"
 import { SectionCard } from "../section-card"
@@ -92,8 +94,13 @@ export function MoreSection({ ed }: { ed: EditorApi }) {
       </Field>
 
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Invoice language" help="More languages later">
-          <SelectField field="language" value={inv.language} options={[{ value: "en", label: "English" }]} onChange={() => {}} />
+        <Field label="Invoice language" help="Printed labels. More in Design">
+          <SelectField
+            field="language"
+            value={inv.language}
+            options={LANGUAGES.map((l) => ({ value: l.code, label: l.code === "en" ? "English" : `${l.native} · ${l.label}` }))}
+            onChange={(v) => ed.update((d) => void (d.language = v as InvoiceLanguage))}
+          />
         </Field>
         <Field label="Date format">
           <Segmented
