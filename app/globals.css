@@ -152,6 +152,42 @@
   ::selection {
     background: color-mix(in oklab, var(--foreground) 14%, transparent);
   }
+
+  /* Scrollbars everywhere: thin, no track or arrow buttons, and the thumb only
+     shows while you're over (or typing in) the area that scrolls.
+     Chrome, Edge and Safari use the ::-webkit-scrollbar rules below. The
+     standard scrollbar-width/-color properties are for Firefox only: when
+     they're set, Chrome ignores these rules and draws its own scrollbar,
+     with arrow buttons on Windows. */
+  @supports (-moz-appearance: none) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: transparent transparent;
+    }
+    *:hover,
+    *:focus-within {
+      scrollbar-color: color-mix(in oklab, var(--foreground) 22%, transparent) transparent;
+    }
+  }
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+    background: transparent;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-button {
+    display: none;
+  }
+  ::-webkit-scrollbar-thumb {
+    border-radius: 8px;
+    background: transparent;
+  }
+  :hover::-webkit-scrollbar-thumb {
+    background: color-mix(in oklab, var(--foreground) 22%, transparent);
+  }
 }
 /* Theme switch cross-fade (used by ThemeToggle via document.startViewTransition) */
 ::view-transition-old(root),
@@ -183,6 +219,41 @@
 .pb-linkable[data-highlight="more"] [data-region="more"] {
   outline-color: var(--brand);
   transition-duration: 0.15s;
+}
+
+/* Right-to-left invoices (Urdu, Arabic): what the user typed (often Latin, or
+   starting with a number like "12 Residency Road") keeps its own direction,
+   while still sitting on the right like the rest of the page. */
+article[dir="rtl"] [data-edit]:not([data-edit^="label:"]) {
+  unicode-bidi: plaintext;
+}
+/* plaintext lines align to their own direction, so pin blocks to the page's side */
+article[dir="rtl"] :is(p, div)[data-edit]:not([data-edit^="label:"]) {
+  text-align: right;
+}
+article[dir="rtl"] .text-center :is(p, div)[data-edit]:not([data-edit^="label:"]) {
+  text-align: center;
+}
+article[dir="rtl"] [data-region="signature"] :is(p, div)[data-edit]:not([data-edit^="label:"]) {
+  text-align: left;
+}
+
+/* Text that can be edited in place on the canvas (double-click). */
+.pb-editable [data-edit] {
+  cursor: text;
+  border-radius: 2px;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+.pb-editable [data-edit]:hover {
+  background-color: color-mix(in oklab, var(--brand) 9%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--brand) 9%, transparent);
+}
+.pb-editable [data-region]:has([data-edit]:hover) {
+  outline-color: color-mix(in oklab, var(--brand) 16%, transparent);
+}
+.pb-editing [data-edit]:hover {
+  background-color: transparent;
+  box-shadow: none;
 }
 
 /* Interface font picked in Settings → Preferences (lib/theme.ts UI_FONTS).

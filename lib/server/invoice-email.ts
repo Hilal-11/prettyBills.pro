@@ -164,23 +164,3 @@ export function quoteEmail(doc: Invoice, opts: { message: string; link?: string;
   ]
   return { html, text: lines.join("\n") }
 }
-
-/** To the business: a client accepted or declined a quote on the public page. */
-export function quoteResponseEmail(args: { business: string; number: string; kind: "quote" | "proforma"; action: "accepted" | "declined"; name: string | null; comment: string | null; amount: string; expired: boolean; link: string; autoConverted: boolean }) {
-  const word = args.kind === "proforma" ? "Proforma" : "Quote"
-  const who = args.name || "Your client"
-  const head = `${who} ${args.action} ${word.toLowerCase()} ${args.number}`
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(head)}</title></head>
-<body style="margin:0;padding:24px 16px;background:#f4f5f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e3e5ea;border-radius:12px"><tr><td style="padding:24px">
-  <div style="font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:${args.action === "accepted" ? "#12805c" : "#b42318"};font-weight:700">${args.action === "accepted" ? "Accepted" : "Declined"}</div>
-  <div style="margin-top:6px;font-size:18px;font-weight:700;color:#1f2328">${esc(head)}</div>
-  <div style="margin-top:4px;font-size:14px;color:#59636e">${esc(args.amount)}${args.expired ? " · accepted after it expired, so confirm the price still stands" : ""}</div>
-  ${args.comment ? `<div style="margin-top:14px;padding:12px 14px;border-left:3px solid #e3e5ea;font-size:14px;color:#1f2328">${esc(args.comment)}</div>` : ""}
-  ${args.autoConverted ? `<div style="margin-top:14px;font-size:13px;color:#59636e">A draft invoice was created from it.</div>` : ""}
-  <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:18px"><tr><td style="border-radius:8px;background:#0061ff"><a href="${esc(args.link)}" style="display:inline-block;padding:10px 18px;font-size:14px;font-weight:600;color:#ffffff;text-decoration:none">Open in PrettyBills</a></td></tr></table>
-</td></tr></table>
-</body></html>`
-  const text = [head, args.amount, ...(args.expired ? ["Accepted after it expired: confirm the price still stands."] : []), ...(args.comment ? [`"${args.comment}"`] : []), ...(args.autoConverted ? ["A draft invoice was created from it."] : []), args.link].join("\n")
-  return { subject: `${head} – ${args.amount}`, html, text }
-}

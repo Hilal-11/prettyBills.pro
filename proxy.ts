@@ -20,6 +20,8 @@ export const config = {
     "/invoices/:path*",
     "/clients/:path*",
     "/payments",
+    "/balances",
+    "/transactions/:path*",
     "/receipts/:path*",
     "/templates",
     "/pricing",
@@ -34,9 +36,11 @@ export const config = {
     "/api/feedback",
     "/api/billing/:path*",
     "/api/payments/:path*",
+    "/api/transactions/:path*",
     "/api/receipts/:path*",
     "/api/quotes/:path*",
     "/api/credit-notes/:path*",
+    "/api/notifications/:path*",
     // every feature in config/features.ts that has its own route: not-yet-live ones
     // get the Coming soon page; once live, these just refresh the session
     "/quotes/:path*",

@@ -295,7 +295,7 @@ export function CommandPalette({
             })}
           </div>
 
-          <Command.List className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 [scrollbar-width:thin]" style={{ maxHeight: "min(56vh, 460px)" }}>
+          <Command.List className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2" style={{ maxHeight: "min(56vh, 460px)" }}>
             {guest && (scope === "all" || scope === "invoices" || scope === "clients") && (
               <p className="mx-2 mb-1 rounded-lg border border-dashed px-3 py-2 text-xs text-muted-foreground">Log in to search your invoices, clients and receipts. Pages and actions work now.</p>
             )}

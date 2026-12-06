@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import { cn } from "cn"
 
 import { stateLabel } from "@/lib/invoice/config"
+import { fontStack, tintOf } from "@/lib/invoice/design"
 import { formatDate } from "@/lib/invoice/format"
 import { sampleInvoiceModel } from "@/lib/invoice/sample"
 import { computeInvoiceTotals, formatMoney, type Totals as InvoiceTotals } from "@/lib/invoice/totals"
@@ -33,6 +34,8 @@ type Design = {
   tint: string
   header: "plain" | "band" | "ledger" | "split" | "stripe" | "soft" | "editorial"
   table: "rule" | "zebra" | "boxed" | "minimal"
+  /** A font-family picked in Design, overriding `font`. */
+  css?: string
 }
 
 /** Default, recommended template ("Folio"). */
@@ -90,7 +93,13 @@ export function InvoiceDocument({
 }) {
   const inv = invoice ?? sampleInvoiceModel()
   const slug = template ?? inv.templateId
-  const design = designs[slug] ?? designs[DEFAULT_TEMPLATE]
+  const base = designs[slug] ?? designs[DEFAULT_TEMPLATE]
+  // accent and typeface chosen in Design also restyle the older A4 templates
+  const picked = inv.design
+  const design: typeof base =
+    typeof base === "object"
+      ? { ...base, ...(picked?.accent ? { accent: picked.accent, tint: tintOf(picked.accent, 0.1) } : {}), ...(picked?.font ? { css: fontStack(picked.font) } : {}) }
+      : base
   const totals = computeInvoiceTotals(inv)
   const qr = qrPath(upiUri(inv, totals))
   const paid = inv.status === "paid"
@@ -190,7 +199,7 @@ function A4({ invoice, totals, design, fill, qr }: { invoice: SampleInvoice; tot
         bleedHeader ? "pb-[2.6em]" : "p-[2.6em]",
         header === "split" && "border-l-[0.6em]"
       )}
-      style={{ fontFamily: fontFamily[design.font], borderLeftColor: header === "split" ? accent : undefined }}
+      style={{ fontFamily: design.css ?? fontFamily[design.font], borderLeftColor: header === "split" ? accent : undefined }}
     >
       <div data-region="details">
         <Header invoice={invoice} design={design} />

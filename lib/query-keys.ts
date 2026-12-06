@@ -7,4 +7,6 @@ export const qk = {
   all: (u: string) => ["u", u] as const,
   overview: (u: string) => ["u", u, "overview"] as const,
   search: (u: string, q: string) => ["u", u, "search", q] as const,
+  notifications: (u: string) => ["u", u, "notifications"] as const,
+  inbox: (u: string, view: "bell" | "page", filter: string) => ["u", u, "notifications", view, filter] as const,
 }

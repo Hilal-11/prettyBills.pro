@@ -11,13 +11,21 @@ import {
   Columns2Icon,
   CopyIcon,
   DownloadIcon,
+  EllipsisIcon,
   FileTextIcon,
+  LayoutTemplateIcon,
   LoaderIcon,
   MailIcon,
+  Maximize2Icon,
+  Minimize2Icon,
+  PaletteIcon,
+  PanelRightCloseIcon,
   PanelRightIcon,
+  PanelRightOpenIcon,
   PrinterIcon,
   Redo2Icon,
   RotateCcwIcon,
+  SaveIcon,
   SendIcon,
   Share2Icon,
   TriangleAlertIcon,
@@ -30,7 +38,6 @@ import { cn } from "cn"
 
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb"
 import { Button } from "@/components/ui/button"
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -44,22 +51,18 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { SupportButton } from "@/components/support-button"
 import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { ProBadge, ProMark } from "@/components/app/premium"
 import { InvoiceDocument } from "@/components/landing/invoice-document"
 import { localDateToISO, relativeTime } from "@/lib/invoice/format"
-import { CATEGORY_ORDER, TEMPLATES, templateMeta } from "@/lib/invoice/templates"
 import { ease } from "@/lib/motion"
 import { emailInPlan } from "@/lib/pricing"
 import { QuoteStatusBadge } from "@/components/quotes/quote-status"
 import { quoteLabel } from "@/lib/billing/quotes"
 
 import { downloadPdf, printPdf, shareLink, whatsappUrl } from "./actions"
-import { Segmented } from "./fields"
 import { useToast } from "./toast"
 import type { EditorApi, QuoteState, View } from "./use-editor"
 
@@ -81,32 +84,29 @@ function crumbFor(status: string) {
   return { label: "Sent", href: "/invoices?view=sent" }
 }
 
-export function TopBar({ ed, wide, onSend }: { ed: EditorApi; wide: boolean; onSend: () => void }) {
-  const locked = !emailInPlan(ed.plan)
+/** Number, status and save state. Floats over the canvas on wide screens; a plain bar on narrow ones. */
+export function CanvasBar({ ed, floating = true }: { ed: EditorApi; floating?: boolean }) {
   return (
-    <header className="flex h-12 shrink-0 items-center gap-2 border-b px-3">
-      <SidebarTrigger className="-ml-1 text-foreground/70" />
-      <Separator orientation="vertical" className="mr-1 h-4 data-vertical:self-center" />
+    <div
+      className={cn(
+        "flex min-w-0 items-center gap-2",
+        floating ? "absolute top-3 left-3 z-10 h-10 max-w-[calc(100%-6rem)] rounded-xl border bg-background/90 pr-1.5 pl-2 shadow-sm backdrop-blur" : "h-12 shrink-0 border-b px-3"
+      )}
+    >
+      <SidebarTrigger className="-ml-0.5 text-foreground/70" />
+      <Separator orientation="vertical" className="h-4 data-vertical:self-center" />
       <Breadcrumb className="min-w-0">
         <BreadcrumbList className="flex-nowrap text-[13px]">
           {!ed.guest && ed.isQuote && (
             <>
-              <BreadcrumbItem className="hidden xl:inline-flex">
-                <BreadcrumbLink render={<Link href={quoteCrumb(ed).root.href} />}>{quoteCrumb(ed).root.label}</BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator className="hidden xl:inline-flex" />
               <BreadcrumbItem className="hidden 2xl:inline-flex">
-                <BreadcrumbLink render={<Link href={quoteCrumb(ed).tab.href} />}>{quoteCrumb(ed).tab.label}</BreadcrumbLink>
+                <BreadcrumbLink render={<Link href={quoteCrumb(ed).root.href} />}>{quoteCrumb(ed).root.label}</BreadcrumbLink>
               </BreadcrumbItem>
               <BreadcrumbSeparator className="hidden 2xl:inline-flex" />
             </>
           )}
           {!ed.guest && !ed.isQuote && (
             <>
-              <BreadcrumbItem className="hidden 2xl:inline-flex">
-                <BreadcrumbLink render={<Link href="/invoices" />}>Invoices</BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator className="hidden 2xl:inline-flex" />
               <BreadcrumbItem className="hidden 2xl:inline-flex">
                 <BreadcrumbLink render={<Link href={crumbFor(ed.invoice.status).href} />}>{crumbFor(ed.invoice.status).label}</BreadcrumbLink>
               </BreadcrumbItem>
@@ -120,49 +120,149 @@ export function TopBar({ ed, wide, onSend }: { ed: EditorApi; wide: boolean; onS
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
-      {ed.isQuote ? <QuoteStatusBadge display={ed.quote?.display ?? "draft"} className="ml-1 hidden sm:inline-flex" /> : <StatusPill ed={ed} />}
+      {ed.isQuote ? <QuoteStatusBadge display={ed.quote?.display ?? "draft"} className="hidden sm:inline-flex" /> : <StatusPill ed={ed} />}
       {ed.guest ? <GuestIndicator ed={ed} /> : <SaveIndicator ed={ed} />}
+      <div className="hidden items-center sm:flex">
+        <Tooltip>
+          <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Undo (Ctrl+Z)" disabled={!ed.canUndo} onClick={ed.undo} className="text-foreground/75" />}>
+            <Undo2Icon />
+          </TooltipTrigger>
+          <TooltipContent>Undo · Ctrl+Z</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Redo (Ctrl+Shift+Z)" disabled={!ed.canRedo} onClick={ed.redo} className="text-foreground/75" />}>
+            <Redo2Icon />
+          </TooltipTrigger>
+          <TooltipContent>Redo · Ctrl+Shift+Z</TooltipContent>
+        </Tooltip>
+      </div>
+    </div>
+  )
+}
 
-      <div className="ml-auto flex items-center gap-1.5">
-        <TemplatePicker ed={ed} />
-        <PageColor ed={ed} />
-        {wide && <ViewMenu ed={ed} />}
-        <div className="hidden items-center lg:flex">
+/** Top-right of the canvas while the panel is hidden: PDF, send, and reopen the panel. */
+export function CanvasActions({ ed, onSend }: { ed: EditorApi; onSend: () => void }) {
+  if (ed.view !== "preview") return null
+  return (
+    <div className="absolute top-3 right-3 z-10 flex items-center gap-1.5">
+      <PdfButton ed={ed} />
+      <Button className={cn(ctl, "px-3 shadow-sm")} onClick={onSend}>
+        <SendIcon /> <span className="hidden md:inline">{sendWord(ed)}</span>
+      </Button>
+      <Tooltip>
+        <TooltipTrigger render={<Button variant="outline" size="icon-sm" className="size-8 bg-background shadow-sm" aria-label="Show panel" onClick={() => ed.setView("both")} />}>
+          <PanelRightOpenIcon />
+        </TooltipTrigger>
+        <TooltipContent>Show panel · Alt+3</TooltipContent>
+      </Tooltip>
+    </div>
+  )
+}
+
+/**
+ * The panel's header: the essential actions first (save, send, PDF, share),
+ * everything else in the overflow menu, then panel controls.
+ */
+export function PanelHeader({ ed, wide, onSend, onSaveDraft }: { ed: EditorApi; wide: boolean; onSend: () => void; onSaveDraft: () => void }) {
+  const locked = !emailInPlan(ed.plan)
+  const canSend = !ed.isQuote || !ed.quote || ed.quote.status === "draft" || ed.quote.status === "sent"
+  const sendLabel = ed.isQuote && ed.quote?.status === "sent" ? "Send again" : "Send"
+  return (
+    <div className="flex h-12 min-w-0 shrink-0 items-center gap-1.5 overflow-hidden border-b px-3">
+      {!ed.locked && (
+        <Button variant="outline" className={cn(ctl, "px-2.5")} onClick={onSaveDraft} aria-label="Save draft" title="Save draft · Ctrl+S">
+          <SaveIcon className="@md/panel:hidden" />
+          <span className="hidden @md/panel:inline">Save draft</span>
+        </Button>
+      )}
+      <Button className={cn(ctl, "px-3")} onClick={onSend} disabled={!canSend} title={locked ? "Emailing is a Pro feature" : sendWord(ed)} aria-label={locked ? `${sendWord(ed)} (Pro)` : sendWord(ed)}>
+        <SendIcon /> {sendLabel}
+        {locked && <ProMark />}
+      </Button>
+      <PdfButton ed={ed} compact />
+      <ShareMenu ed={ed} onEmail={onSend} locked={locked} compact />
+      <MoreMenu ed={ed} wide={wide} />
+
+      {wide && (
+        <div className="ml-auto flex shrink-0 items-center">
           <Tooltip>
-            <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Undo (Ctrl+Z)" disabled={!ed.canUndo} onClick={ed.undo} className="text-foreground/75" />}>
-              <Undo2Icon />
+            <TooltipTrigger render={<Button variant="ghost" size="icon-sm" className="text-foreground/70" aria-label="Hide panel" onClick={() => ed.setView("preview")} />}>
+              <PanelRightCloseIcon />
             </TooltipTrigger>
-            <TooltipContent>Undo · Ctrl+Z</TooltipContent>
+            <TooltipContent>Hide panel · Alt+2</TooltipContent>
           </Tooltip>
           <Tooltip>
-            <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Redo (Ctrl+Shift+Z)" disabled={!ed.canRedo} onClick={ed.redo} className="text-foreground/75" />}>
-              <Redo2Icon />
+            <TooltipTrigger
+              render={<Button variant="ghost" size="icon-sm" className="text-foreground/70" aria-label={ed.view === "form" ? "Show the invoice beside the form" : "Expand the panel"} onClick={() => ed.setView(ed.view === "form" ? "both" : "form")} />}
+            >
+              {ed.view === "form" ? <Minimize2Icon /> : <Maximize2Icon />}
             </TooltipTrigger>
-            <TooltipContent>Redo · Ctrl+Shift+Z</TooltipContent>
+            <TooltipContent>{ed.view === "form" ? "Side by side · Alt+3" : "Expand panel · Alt+1"}</TooltipContent>
           </Tooltip>
         </div>
-        <Separator orientation="vertical" className="mx-0.5 hidden h-4 data-vertical:self-center sm:block" />
-        {!ed.guest && ["sent", "viewed", "partially_paid"].includes(ed.invoice.status) && ed.totals.balanceDue > 0 && (
-          <Button variant="outline" className={cn(ctl, "hidden gap-1.5 px-2.5 xl:inline-flex")} onClick={() => ed.setRecordOpen(true)}>
-            <WalletIcon /> Record payment
-          </Button>
+      )}
+    </div>
+  )
+}
+
+function MoreMenu({ ed, wide }: { ed: EditorApi; wide: boolean }) {
+  const toast = useToast()
+  const run = (kind: "print" | "colorless") =>
+    void (kind === "print" ? printPdf(ed.invoice) : downloadPdf(ed.invoice, { colorless: true })).catch((e: Error) => toast({ title: "Couldn't create the PDF", description: e.message, tone: "error" }))
+  const canRecord = !ed.guest && ["sent", "viewed", "partially_paid"].includes(ed.invoice.status) && ed.totals.balanceDue > 0
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" className="size-8 text-foreground/75" aria-label="More actions" />}>
+        <EllipsisIcon />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="min-w-56">
+        {canRecord && (
+          <>
+            <DropdownMenuItem onClick={() => ed.setRecordOpen(true)}>
+              <WalletIcon /> Record payment
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
         )}
-        <PdfButton ed={ed} />
-        <ShareMenu ed={ed} onEmail={onSend} locked={locked} />
-        <Button
-          className={cn(ctl, "px-3")}
-          onClick={onSend}
-          disabled={ed.isQuote && !!ed.quote && ed.quote.status !== "draft" && ed.quote.status !== "sent"}
-          title={locked ? "Emailing is a Pro feature" : undefined}
-          aria-label={locked ? `${sendWord(ed)} (Pro)` : undefined}
-        >
-          <SendIcon /> <span className="hidden sm:inline">{sendWord(ed)}</span>
-          {locked && <ProMark />}
-        </Button>
-        <Separator orientation="vertical" className="mx-0.5 hidden h-4 data-vertical:self-center sm:block" />
-        <SupportButton section="dashboard" size="compact" />
-      </div>
-    </header>
+        <DropdownMenuItem onClick={() => run("print")}>
+          <PrinterIcon /> Print
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => run("colorless")} disabled={ed.invoice.pageColor === "white"}>
+          <FileTextIcon /> Download without colour
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => ed.setPanelTab("design")}>
+          <PaletteIcon /> Design & templates
+        </DropdownMenuItem>
+        <DropdownMenuItem render={<Link href="/templates" />}>
+          <LayoutTemplateIcon /> Browse templates
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={ed.undo} disabled={!ed.canUndo}>
+          <Undo2Icon /> Undo
+          <DropdownMenuShortcut>Ctrl+Z</DropdownMenuShortcut>
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={ed.redo} disabled={!ed.canRedo}>
+          <Redo2Icon /> Redo
+          <DropdownMenuShortcut>Ctrl+Y</DropdownMenuShortcut>
+        </DropdownMenuItem>
+        {wide && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>View</DropdownMenuLabel>
+              <DropdownMenuRadioGroup value={ed.view} onValueChange={(v) => ed.setView(v as View)}>
+                {VIEWS.map((v) => (
+                  <DropdownMenuRadioItem key={v.value} value={v.value} className="gap-2">
+                    <v.icon className="size-3.5" /> {v.label}
+                    <DropdownMenuShortcut>{v.key}</DropdownMenuShortcut>
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuGroup>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 
@@ -253,95 +353,11 @@ function GuestIndicator({ ed }: { ed: EditorApi }) {
 
 /* ----------------------------- template ----------------------------- */
 
-function MiniThumb({ ed, slug, className }: { ed: EditorApi; slug: string; className?: string }) {
+export function MiniThumb({ invoice, slug, className }: { invoice: EditorApi["invoice"]; slug: string; className?: string }) {
   return (
     <span className={cn("block shrink-0 overflow-hidden rounded-[3px] bg-white shadow-[0_0_0_1px_rgb(0_0_0/0.12)]", className)} aria-hidden>
-      <InvoiceDocument invoice={ed.invoice} template={slug} fill decorative />
+      <InvoiceDocument invoice={invoice} template={slug} fill decorative />
     </span>
-  )
-}
-
-function TemplatePicker({ ed }: { ed: EditorApi }) {
-  const [open, setOpen] = React.useState(false)
-  const current = templateMeta(ed.invoice.templateId)
-  const Icon = current.icon
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger render={<Button variant="outline" className={cn(ctl, "gap-1.5 px-2")} aria-label={`Template: ${current.name}`} />}>
-        <Icon className="size-3.5 text-foreground/70" />
-        <span className="hidden max-w-28 truncate md:inline">{current.name}</span>
-        {current.recommended && <span className="hidden rounded bg-brand/10 px-1 py-px text-[10px] font-medium text-brand xl:inline dark:bg-brand/20 dark:text-[#6da2ff]">Recommended</span>}
-        <ChevronDownIcon className="size-3.5 text-foreground/50" />
-      </PopoverTrigger>
-      <PopoverContent align="end" className="w-[340px] p-0">
-        <Command>
-          <CommandInput placeholder="Search templates" />
-          <CommandList className="max-h-[420px]">
-            <CommandEmpty>No templates match.</CommandEmpty>
-            {CATEGORY_ORDER.map((cat) => {
-              const list = TEMPLATES.filter((t) => t.category === cat)
-              if (!list.length) return null
-              return (
-                <CommandGroup key={cat} heading={cat}>
-                  {list.map((t) => {
-                    const TIcon = t.icon
-                    const selected = t.slug === ed.invoice.templateId
-                    return (
-                      <CommandItem
-                        key={t.slug}
-                        value={`${t.name} ${t.category} ${t.description} ${t.tags.join(" ")}`}
-                        data-checked={selected}
-                        onSelect={() => {
-                          ed.update((d) => void (d.templateId = t.slug))
-                          setOpen(false)
-                        }}
-                        className="items-start gap-2.5 py-2"
-                      >
-                        <MiniThumb ed={ed} slug={t.slug} className="w-10" />
-                        <span className="min-w-0 flex-1">
-                          <span className="flex items-center gap-1.5 text-[13px] font-medium">
-                            <TIcon className="size-3.5 text-foreground/60" />
-                            {t.name}
-                            {t.recommended && <span className="rounded bg-brand/10 px-1 py-px text-[10px] text-brand dark:bg-brand/20 dark:text-[#6da2ff]">Recommended</span>}
-                          </span>
-                          <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">{t.description}</span>
-                          <span className="mt-1 flex flex-wrap gap-1">
-                            {t.tags.map((tag) => (
-                              <span key={tag} className="rounded border px-1 text-[10px] text-foreground/70">
-                                {tag}
-                              </span>
-                            ))}
-                          </span>
-                        </span>
-                      </CommandItem>
-                    )
-                  })}
-                </CommandGroup>
-              )
-            })}
-          </CommandList>
-          <Link href="/templates" className="flex items-center justify-between border-t px-3 py-2 text-xs font-medium text-brand hover:bg-muted dark:text-[#6da2ff]">
-            Browse all templates <span aria-hidden>→</span>
-          </Link>
-        </Command>
-      </PopoverContent>
-    </Popover>
-  )
-}
-
-function PageColor({ ed }: { ed: EditorApi }) {
-  return (
-    <Segmented
-      label="Page colour"
-      layoutId="page-color"
-      value={ed.invoice.pageColor}
-      className="hidden h-8 items-center md:inline-flex"
-      options={[
-        { value: "white", label: <><span className="size-2.5 rounded-full border border-black/20 bg-white" /> White</> },
-        { value: "black", label: <><span className="size-2.5 rounded-full border border-white/30 bg-[#0b0b0c]" /> Black</> },
-      ]}
-      onChange={(v) => ed.update((d) => void (d.pageColor = v))}
-    />
   )
 }
 
@@ -351,36 +367,9 @@ const VIEWS: { value: View; label: string; icon: typeof FileTextIcon; key: strin
   { value: "both", label: "Both", icon: Columns2Icon, key: "Alt+3" },
 ]
 
-function ViewMenu({ ed }: { ed: EditorApi }) {
-  const current = VIEWS.find((v) => v.value === ed.view) ?? VIEWS[2]
-  const Icon = current.icon
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="outline" className={cn(ctl, "gap-1.5 px-2")} aria-label={`View: ${current.label}`} />}>
-        <Icon className="size-3.5" />
-        <span className="hidden lg:inline">{current.label}</span>
-        <ChevronDownIcon className="size-3.5 text-foreground/50" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-44">
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>View</DropdownMenuLabel>
-          <DropdownMenuRadioGroup value={ed.view} onValueChange={(v) => ed.setView(v as View)}>
-            {VIEWS.map((v) => (
-              <DropdownMenuRadioItem key={v.value} value={v.value} className="gap-2">
-                <v.icon className="size-3.5" /> {v.label}
-                <DropdownMenuShortcut>{v.key}</DropdownMenuShortcut>
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-        </DropdownMenuGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-}
-
 /* ------------------------------ actions ----------------------------- */
 
-function PdfButton({ ed }: { ed: EditorApi }) {
+function PdfButton({ ed, compact }: { ed: EditorApi; compact?: boolean }) {
   const toast = useToast()
   const [busy, setBusy] = React.useState(false)
   const run = async (kind: "download" | "print" | "colorless") => {
@@ -396,12 +385,12 @@ function PdfButton({ ed }: { ed: EditorApi }) {
   }
   return (
     <div className="flex">
-      <Button variant="outline" className={cn(ctl, "rounded-r-none border-r-0 px-2.5")} disabled={busy} onClick={() => void run("download")}>
+      <Button variant="outline" className={cn(ctl, "rounded-r-none border-r-0 bg-background px-2.5")} disabled={busy} onClick={() => void run("download")} aria-label="Download PDF" title="Download PDF">
         {busy ? <LoaderIcon className="animate-spin" /> : <DownloadIcon />}
-        <span className="hidden sm:inline">PDF</span>
+        <span className={cn(compact ? "hidden @xl/panel:inline" : "hidden sm:inline")}>PDF</span>
       </Button>
       <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="outline" size="icon-sm" className="h-8 w-7 rounded-l-none" aria-label="More PDF options" disabled={busy} />}>
+        <DropdownMenuTrigger render={<Button variant="outline" size="icon-sm" className="h-8 w-7 rounded-l-none bg-background" aria-label="More PDF options" disabled={busy} />}>
           <ChevronDownIcon />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-52">
@@ -420,7 +409,7 @@ function PdfButton({ ed }: { ed: EditorApi }) {
   )
 }
 
-function ShareMenu({ ed, onEmail, locked }: { ed: EditorApi; onEmail: () => void; locked: boolean }) {
+function ShareMenu({ ed, onEmail, locked, compact }: { ed: EditorApi; onEmail: () => void; locked: boolean; compact?: boolean }) {
   const toast = useToast()
   const [busy, setBusy] = React.useState(false)
 
@@ -443,9 +432,9 @@ function ShareMenu({ ed, onEmail, locked }: { ed: EditorApi; onEmail: () => void
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="outline" className={cn(ctl, "px-2.5")} disabled={busy} />}>
+      <DropdownMenuTrigger render={<Button variant="outline" className={cn(ctl, "px-2.5")} disabled={busy} aria-label="Share" title="Share" />}>
         {busy ? <LoaderIcon className="animate-spin" /> : <Share2Icon />}
-        <span className="hidden sm:inline">Share</span>
+        <span className={cn(compact ? "hidden @lg/panel:inline" : "hidden sm:inline")}>Share</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-56">
         <DropdownMenuItem

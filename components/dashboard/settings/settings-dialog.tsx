@@ -12,6 +12,7 @@ import { ease, spring } from "@/lib/motion"
 
 import type { SettingsTab } from "../dashboard-ui"
 import { BusinessTab } from "./business-tab"
+import { NotificationsTab } from "./notifications-tab"
 import { PreferencesTab } from "./preferences-tab"
 import { ProfileTab } from "./profile-tab"
 import { useAccount } from "./use-account"
@@ -22,13 +23,13 @@ const ACCOUNT: NavEntry[] = [
   { id: "profile", label: "Profile", icon: UserRoundIcon },
   { id: "business", label: "Business details", icon: Building2Icon },
 ]
-const APP: NavEntry[] = [{ id: "preferences", label: "Preferences", icon: SlidersHorizontalIcon }]
+const APP: NavEntry[] = [
+  { id: "preferences", label: "Preferences", icon: SlidersHorizontalIcon },
+  { id: "notifications", label: "Notifications", icon: BellIcon },
+]
 
 /** Not built yet; listed so people know they're coming. */
-const LATER = [
-  { label: "Team members", icon: UsersIcon, tag: "Soon" },
-  { label: "Notifications", icon: BellIcon, tag: "Soon" },
-]
+const LATER = [{ label: "Team members", icon: UsersIcon, tag: "Soon" }]
 
 export function SettingsDialog({
   open,
@@ -64,7 +65,7 @@ function Body({ tab, onTabChange, onOpenShortcuts, onOpenFeedback }: { tab: Sett
         <div className="sr-only sm:not-sr-only sm:px-2 sm:pt-1 sm:pb-4">
           <DialogTitle className="text-[15px] font-semibold">Settings</DialogTitle>
         </div>
-        <DialogDescription className="sr-only">Your profile, business details and preferences.</DialogDescription>
+        <DialogDescription className="sr-only">Your profile, business details, preferences and notifications.</DialogDescription>
         <div className="flex gap-1 overflow-x-auto sm:grid sm:gap-0.5 sm:overflow-visible">
           <NavLabel>Account</NavLabel>
           {ACCOUNT.map((e) => (
@@ -101,6 +102,7 @@ function Body({ tab, onTabChange, onOpenShortcuts, onOpenFeedback }: { tab: Sett
             {tab === "profile" && <ProfileTab account={account} reload={reload} onOpenFeedback={() => onOpenFeedback("account")} />}
             {tab === "business" && <BusinessTab account={account} />}
             {tab === "preferences" && <PreferencesTab account={account} />}
+            {tab === "notifications" && <NotificationsTab account={account} />}
           </motion.div>
         </AnimatePresence>
       </div>

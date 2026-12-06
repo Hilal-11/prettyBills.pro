@@ -3,7 +3,12 @@
  * Kept free of runtime imports so it can be shared by server, client and tests.
  */
 
+import type { StoredDesign } from "./design"
+
 export type Paise = number
+
+/** Languages an invoice can be printed in (labels only; your own text is kept as typed). */
+export type InvoiceLanguage = "en" | "hi" | "ur" | "ar" | "zh"
 
 export interface Address {
   line1: string
@@ -139,7 +144,9 @@ export interface Invoice {
   attachments: { id: string; name: string; url: string; size: number }[]
   columns: { hsn: boolean; unit: boolean; discount: boolean; tax: boolean }
   dateFormat: "DD MMM YYYY" | "DD/MM/YYYY"
-  language: "en"
+  language: InvoiceLanguage
+  /** Look and feel (layout, colours, fonts, labels…). Missing keys use the defaults. */
+  design?: StoredDesign
   internalNote?: string
   publicToken?: string
   linkActive: boolean

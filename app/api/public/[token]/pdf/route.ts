@@ -1,7 +1,10 @@
+import { after } from "next/server"
+
 import { pdfFilename } from "@/lib/invoice/format"
 import { sharedInvoice, trackShared } from "@/lib/server/db/invoices"
 import { renderInvoicePdf } from "@/lib/server/pdf"
-import { json, originOf } from "@/lib/server/http"
+import { json, originOf, publicOrigin } from "@/lib/server/http"
+import { sendPendingSoon } from "@/lib/server/notify"
 import { clientIp, rateLimit } from "@/lib/server/rate-limit"
 import { createClient } from "@/lib/supabase/server"
 
@@ -15,7 +18,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
   if (!invoice) return json({ error: "Not found" }, 404)
   try {
     const pdf = await renderInvoicePdf(invoice, originOf(request))
-    await trackShared(db, token, "downloaded")
+    if (await trackShared(db, token, "downloaded")) after(() => sendPendingSoon(publicOrigin(request)))
     return new Response(Buffer.from(pdf), {
       headers: {
         "content-type": "application/pdf",

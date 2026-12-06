@@ -7,7 +7,7 @@ import { latestChangelogId } from "@/lib/dashboard/changelog"
 import { isTyping } from "@/lib/client/platform"
 import type { FeedbackTopic } from "@/lib/feedback"
 
-export type SettingsTab = "profile" | "business" | "preferences"
+export type SettingsTab = "profile" | "business" | "preferences" | "notifications"
 
 type Panel = { kind: "settings"; tab: SettingsTab } | { kind: "shortcuts" } | { kind: "whats-new" } | { kind: "feedback"; topic?: FeedbackTopic } | { kind: "search" } | null
 

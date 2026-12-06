@@ -1,6 +1,6 @@
 import type { Browser } from "playwright"
 
-import { footerText } from "@/components/landing/invoice-standard"
+import { footerText, pageLabel, printSpec } from "@/components/landing/invoice-standard"
 import { DEFAULT_TEMPLATE_ID, templateMeta } from "@/lib/invoice/templates"
 import { computeInvoiceTotals } from "@/lib/invoice/totals"
 import type { ReceiptView } from "@/lib/data/types"
@@ -47,7 +47,8 @@ function getBrowser() {
 export async function renderInvoicePdf(invoice: Invoice, origin: string): Promise<Uint8Array> {
   const token = await putPrintJob(invoice)
   const browser = await getBrowser()
-  const page = await browser.newPage({ viewport: { width: 794, height: 1123 }, deviceScaleFactor: 2 })
+  const spec = printSpec(invoice)
+  const page = await browser.newPage({ viewport: { width: spec.page.width, height: Math.round(spec.page.width * spec.page.ratio) }, deviceScaleFactor: 2 })
   try {
     await page.goto(`${origin}/print/${token}`, { waitUntil: "networkidle", timeout: 30_000 })
     await page.waitForSelector("[data-print-ready]", { timeout: 15_000 })
@@ -60,12 +61,15 @@ export async function renderInvoicePdf(invoice: Invoice, origin: string): Promis
     }
     const folio = (invoice.templateId || DEFAULT_TEMPLATE_ID) === DEFAULT_TEMPLATE_ID
     if (!folio) return await page.pdf({ format: "A4", printBackground: true, margin: { top: "0", right: "0", bottom: "0", left: "0" } })
+    const format = spec.page.pdf
+    if (!spec.show.footer) return await page.pdf({ format, printBackground: true, margin: { top: "0", right: "0", bottom: "0", left: "0" } })
     // Folio: real "Page X of Y" in a footer drawn by the browser on every page.
     const black = invoice.pageColor === "black"
     const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!)
-    const footer = `<div style="-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box;width:100%;height:16mm;margin:0 0 -4mm;padding:4mm 13mm 0;display:flex;justify-content:space-between;align-items:flex-start;font-family:Geist,Arial,sans-serif;font-size:7.5px;color:${black ? "rgba(255,255,255,.65)" : "#4b5160"};background:${black ? "#0b0b0c" : "#fff"};border-top:1px solid ${black ? "rgba(255,255,255,.15)" : "#e3e5ea"}"><span>${esc(footerText(invoice, computeInvoiceTotals(invoice)))}</span><span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span></div>`
+    const pages = spec.show.pageNumber ? `<span style="flex-shrink:0">${esc(pageLabel(invoice)).replace("{n}", '<span class="pageNumber"></span>').replace("{total}", '<span class="totalPages"></span>')}</span>` : ""
+    const footer = `<div dir="${spec.dir}" style="-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box;width:100%;height:16mm;margin:0 0 -4mm;padding:4mm 13mm 0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;font-family:${esc(spec.font)};font-size:7.5px;color:${black ? "rgba(255,255,255,.65)" : "#4b5160"};background:${black ? "#0b0b0c" : "#fff"};border-top:1px solid ${black ? "rgba(255,255,255,.15)" : "#e3e5ea"}"><span>${esc(footerText(invoice, computeInvoiceTotals(invoice)))}</span>${pages}</div>`
     return await page.pdf({
-      format: "A4",
+      format,
       printBackground: true,
       displayHeaderFooter: true,
       headerTemplate: "<span></span>",

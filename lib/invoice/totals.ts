@@ -182,10 +182,15 @@ const inr0 = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 })
  * Indian-style money: ₹1,23,456.78.
  * `whole` drops paise when the amount is a whole rupee (headline amounts).
  */
-export function formatMoney(paise: Paise, opts: { whole?: boolean; sign?: boolean; symbol?: string } = {}) {
+const intl2 = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const intl0 = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 })
+
+/** `intl`: group in thousands (1,000,000) instead of lakhs and crores (10,00,000), for other currencies. */
+export function formatMoney(paise: Paise, opts: { whole?: boolean; sign?: boolean; symbol?: string; intl?: boolean } = {}) {
   const symbol = opts.symbol ?? "₹"
   const abs = Math.abs(paise) / 100
-  const body = opts.whole && Number.isInteger(abs) ? inr0.format(abs) : inr2.format(abs)
+  const [f0, f2] = opts.intl ? [intl0, intl2] : [inr0, inr2]
+  const body = opts.whole && Number.isInteger(abs) ? f0.format(abs) : f2.format(abs)
   const sign = paise < 0 ? "−" : opts.sign && paise > 0 ? "+" : ""
   return `${sign}${symbol}${body}`
 }

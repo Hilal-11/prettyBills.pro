@@ -5,6 +5,7 @@
  */
 import { DATE_PRESETS, isISODate, presetRange, type DatePreset } from "./dates.ts"
 import { isMode, type PaymentMode } from "./modes.ts"
+import { isDirection, type TxnDirection } from "./transactions.ts"
 
 type Params = Record<string, string | string[] | undefined> | URLSearchParams
 
@@ -18,6 +19,8 @@ export type ListFilters = {
   status: "active" | "void" | "all"
   /** Only payments where the client deducted TDS (?tds=1). */
   tds: boolean
+  /** Transactions: money in, money out or both (?type=in|out). */
+  direction: TxnDirection
 }
 
 function get(p: Params, key: string) {
@@ -49,6 +52,7 @@ export function parseFilters(p: Params, today: string, defaults: { preset: DateP
     q: get(p, "q").trim().slice(0, 80),
     status: status === "void" || status === "all" ? status : "active",
     tds: get(p, "tds") === "1",
+    direction: isDirection(get(p, "type")) ? (get(p, "type") as TxnDirection) : "all",
   }
 }
 
@@ -64,6 +68,7 @@ export function filtersQuery(f: ListFilters, extra: Record<string, string> = {})
   if (f.q) q.set("q", f.q)
   if (f.status !== "active") q.set("status", f.status)
   if (f.tds) q.set("tds", "1")
+  if (f.direction && f.direction !== "all") q.set("type", f.direction)
   for (const [k, v] of Object.entries(extra)) q.set(k, v)
   return q.toString()
 }
