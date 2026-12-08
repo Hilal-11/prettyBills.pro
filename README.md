@@ -131,7 +131,11 @@ RAZORPAY_PLAN_ID_YEARLY=
 PRETTYBILL_PRO_USER_IDS=        # comma-separated user ids that get Pro for testing
 PDF_BROWSER_CHANNEL=            # chrome | msedge | chromium
 PRETTYBILL_DATA_DIR=            # local store, defaults to ./.data
-CRON_SECRET=                    # protects /api/cron routes
+
+# Required in production: protects the daily jobs in vercel.json `crons`.
+# Vercel Cron sends it as `Authorization: Bearer $CRON_SECRET`; without it the
+# /api/cron routes answer 503 and reminders and notifications never go out.
+CRON_SECRET=                    # random string, 16+ letters and digits
 ```
 
 > Never commit `.env*` files. They are already in `.gitignore`.
