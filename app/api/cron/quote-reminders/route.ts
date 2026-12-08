@@ -1,11 +1,10 @@
-import { timingSafeEqual } from "node:crypto"
-
 import { addDays } from "@/lib/billing/dates"
 import { quoteLabel } from "@/lib/billing/quotes"
 import { formatDate } from "@/lib/invoice/format"
 import { computeInvoiceTotals, formatMoney } from "@/lib/invoice/totals"
 import type { Invoice } from "@/lib/invoice/types"
 import { getPlan, recordEmailSend } from "@/lib/server/billing"
+import { checkCronAuth } from "@/lib/server/cron-auth"
 import { today } from "@/lib/server/db/util"
 import { emailConfigured, sendEmail } from "@/lib/server/email"
 import { json, publicOrigin } from "@/lib/server/http"
@@ -15,18 +14,16 @@ import { adminClient } from "@/lib/supabase/admin"
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
 /**
- * Pro: "quote expiring in 2 days" reminders to clients. Call once a day (any
- * scheduler) with `Authorization: Bearer $CRON_SECRET`. Only owners who turned
- * the setting on and are on Pro, only sent quotes still unanswered, once per
- * quote (reminded_at). Runs with the service role because it spans accounts.
+ * Pro: "quote expiring in 2 days" reminders to clients. Once a day (vercel.json
+ * runs it at 09:00 IST; any scheduler works) with `Authorization: Bearer
+ * $CRON_SECRET` (Vercel Cron sends it, with a GET). Only owners who turned the
+ * setting on and are on Pro, only sent quotes still unanswered, once per quote
+ * (reminded_at). Runs with the service role because it spans accounts.
  */
-export async function POST(request: Request) {
-  const secret = process.env.CRON_SECRET
-  if (!secret) return json({ error: "CRON_SECRET isn't set." }, 503)
-  const given = (request.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "")
-  const a = Buffer.from(given)
-  const b = Buffer.from(secret)
-  if (a.length !== b.length || !timingSafeEqual(a, b)) return json({ error: "Unauthorized" }, 401)
+async function run(request: Request) {
+  const auth = checkCronAuth(request.headers.get("authorization"), process.env.CRON_SECRET)
+  if (auth === "unconfigured") return json({ error: "CRON_SECRET isn't set." }, 503)
+  if (auth === "unauthorized") return json({ error: "Unauthorized" }, 401)
   if (!emailConfigured()) return json({ error: "Email isn't set up." }, 503)
 
   const db = adminClient()
@@ -92,3 +89,6 @@ export async function POST(request: Request) {
   }
   return json({ ok: true, date: target, sent, skipped })
 }
+
+export const GET = run
+export const POST = run
