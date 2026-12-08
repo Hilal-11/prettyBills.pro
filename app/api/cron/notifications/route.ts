@@ -1,5 +1,4 @@
-import { timingSafeEqual } from "node:crypto"
-
+import { checkCronAuth } from "@/lib/server/cron-auth"
 import { json, publicOrigin } from "@/lib/server/http"
 import { runDailyNotifications } from "@/lib/server/notify"
 
@@ -10,11 +9,9 @@ import { runDailyNotifications } from "@/lib/server/notify"
  * Cron sends it) and the service role key.
  */
 async function run(request: Request) {
-  const secret = process.env.CRON_SECRET
-  if (!secret) return json({ error: "CRON_SECRET isn't set." }, 503)
-  const given = Buffer.from((request.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, ""))
-  const want = Buffer.from(secret)
-  if (given.length !== want.length || !timingSafeEqual(given, want)) return json({ error: "Unauthorized" }, 401)
+  const auth = checkCronAuth(request.headers.get("authorization"), process.env.CRON_SECRET)
+  if (auth === "unconfigured") return json({ error: "CRON_SECRET isn't set." }, 503)
+  if (auth === "unauthorized") return json({ error: "Unauthorized" }, 401)
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return json({ error: "SUPABASE_SERVICE_ROLE_KEY isn't set." }, 503)
   try {
     return json({ ok: true, ...(await runDailyNotifications(publicOrigin(request))) })
