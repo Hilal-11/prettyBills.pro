@@ -181,7 +181,7 @@ Open [http://localhost:3000](http://localhost:3000) and click **Create free invo
 | Framework | [Next.js 16](https://nextjs.org) (App Router), [React 19](https://react.dev), TypeScript |
 | Styling & UI | [Tailwind CSS 4](https://tailwindcss.com), [shadcn/ui](https://ui.shadcn.com), Base UI, [Motion](https://motion.dev), Lucide icons |
 | Data & auth | [Supabase](https://supabase.com) (Postgres, Auth, RLS) |
-| State | TanStack Query, Zustand, nuqs, IndexedDB for offline drafts |
+| State | TanStack Query, Zustand, IndexedDB for offline drafts |
 | Forms & validation | React Hook Form, Zod, decimal.js for exact money math |
 | Tables & charts | TanStack Table, Recharts |
 | Documents | Playwright (HTML → PDF), qrcode |
