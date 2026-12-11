@@ -17,7 +17,7 @@ Make a GST-ready invoice in 30 seconds, share it on WhatsApp, get paid by UPI, t
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](#-contributing)
 [![GitHub stars](https://img.shields.io/github/stars/Hilal-11/prettyBills.pro?style=social)](https://github.com/Hilal-11/prettyBills.pro/stargazers)
 
-[Features](#-features) · [Screenshots](#-screenshots) · [Quick start](#-quick-start) · [Tech stack](#-tech-stack) · [Contributing](#-contributing) · [Roadmap](#-roadmap)
+[Live app](https://pretty-bills-pro.vercel.app) · [Features](#-features) · [Screenshots](#-screenshots) · [Quick start](#-quick-start) · [Tech stack](#-tech-stack) · [Contributing](#-contributing) · [Roadmap](#-roadmap)
 
 <br />
 
@@ -53,6 +53,9 @@ Most invoicing tools are either built for someone else's tax system, hide basic 
 | ↩️ **Credit notes** | Reduce what a client owes with a numbered GST credit note. |
 | 📝 **Revisions** | Editing a sent invoice creates a revised version instead of silently changing it. |
 | 📊 **Dashboard** | Outstanding, overdue, collected this month and what is due next, with collected-vs-invoiced charts. |
+| ⏳ **Balances** | Who owes you, how much and how late: receivables by customer and age. |
+| 💳 **Transactions** | Every payment in and refund out, in one list. |
+| 🔔 **Notifications** | Hear when clients open your invoices or answer quotes, and when payments fall due, plus a daily summary. |
 | 🗂️ **Invoice table** | Filter by status and client, custom views, column sums, CSV export. |
 | 👥 **Clients** | Saved clients with addresses, GSTIN and balances. |
 | ⌨️ **Keyboard first** | Command palette (<kbd>Ctrl</kbd> + <kbd>K</kbd>) and shortcuts everywhere. |
@@ -152,7 +155,7 @@ npx supabase link --project-ref your-project-ref
 npx supabase db push
 ```
 
-Or paste each migration file, in order, into the Supabase SQL editor.
+Or paste each migration file, in order, into the Supabase SQL editor. The file names start with a date, so sorting by name gives the right order.
 
 ### 4. Run it
 
@@ -171,6 +174,21 @@ Open [http://localhost:3000](http://localhost:3000) and click **Create free invo
 | `npm start` | Serve the production build |
 | `npm run lint` | Run ESLint |
 | `npm test` | Run unit tests (totals, billing, status, cache) with Node's test runner |
+
+---
+
+## ☁️ Deploy to Vercel
+
+1. Import the repo into [Vercel](https://vercel.com) and add the variables from [step 2](#2-configure-environment).
+2. Set `CRON_SECRET` and `SUPABASE_SERVICE_ROLE_KEY`. Without them the daily jobs answer `503` and nothing goes out.
+3. Deploy. [`vercel.json`](vercel.json) already sets the region to Mumbai (`bom1`) and two daily cron jobs at 09:00 IST:
+
+| Job | What it does |
+|---|---|
+| `/api/cron/notifications` | Due-soon, overdue and expired checks, waiting emails and daily summaries |
+| `/api/cron/quote-reminders` | Pro: reminds clients two days before a sent quote expires (needs email set up) |
+
+Any other scheduler works too, as long as it sends `Authorization: Bearer $CRON_SECRET`.
 
 ---
 
@@ -250,6 +268,7 @@ For security problems, please follow our **[security policy](SECURITY.md)** and 
 - [x] Dashboard, clients, payments and receipts
 - [x] Quotes, proforma and credit notes
 - [x] TDS on payments
+- [x] Notifications, daily summaries and quote expiry reminders
 - [ ] [Recurring invoices](https://github.com/Hilal-11/prettyBills.pro/issues/25)
 - [ ] [Automatic payment reminders](https://github.com/Hilal-11/prettyBills.pro/issues/26)
 - [ ] [Online payment links](https://github.com/Hilal-11/prettyBills.pro/issues/27)
