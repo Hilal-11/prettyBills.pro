@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { AnimatePresence, motion } from "motion/react"
 import {
   CheckIcon,
@@ -13,6 +14,7 @@ import {
   DownloadIcon,
   EllipsisIcon,
   FileTextIcon,
+  FilesIcon,
   LayoutTemplateIcon,
   LoaderIcon,
   MailIcon,
@@ -54,6 +56,7 @@ import {
 import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { duplicateAction } from "@/app/(app)/invoices/actions"
 import { ProBadge, ProMark } from "@/components/app/premium"
 import { InvoiceDocument } from "@/components/landing/invoice-document"
 import { localDateToISO, relativeTime } from "@/lib/invoice/format"
@@ -61,6 +64,7 @@ import { ease } from "@/lib/motion"
 import { emailInPlan } from "@/lib/pricing"
 import { QuoteStatusBadge } from "@/components/quotes/quote-status"
 import { quoteLabel } from "@/lib/billing/quotes"
+import { invoicesChanged } from "@/lib/client/workspace"
 
 import { downloadPdf, printPdf, shareLink, whatsappUrl } from "./actions"
 import { useToast } from "./toast"
@@ -210,6 +214,22 @@ function MoreMenu({ ed, wide }: { ed: EditorApi; wide: boolean }) {
   const run = (kind: "print" | "colorless") =>
     void (kind === "print" ? printPdf(ed.invoice) : downloadPdf(ed.invoice, { colorless: true })).catch((e: Error) => toast({ title: "Couldn't create the PDF", description: e.message, tone: "error" }))
   const canRecord = !ed.guest && ["sent", "viewed", "partially_paid"].includes(ed.invoice.status) && ed.totals.balanceDue > 0
+  const router = useRouter()
+  const [duplicating, setDuplicating] = React.useState(false)
+  // a saved invoice only: a new one has nothing on the server to copy yet
+  const canDuplicate = !ed.guest && !ed.isQuote && ed.save.status !== "idle" && ed.save.status !== "guest"
+  const duplicate = async () => {
+    setDuplicating(true)
+    // pending edits first, so the copy has them too
+    const r = await ed
+      .flush()
+      .then(() => duplicateAction(ed.invoice.id))
+      .catch(() => ({ ok: false as const, error: "You seem to be offline. Try again." }))
+    setDuplicating(false)
+    if (!r.ok) return toast({ title: "Couldn't duplicate", description: r.error, tone: "error" })
+    invoicesChanged()
+    router.push(`/invoices/${r.id}`)
+  }
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" className="size-8 text-foreground/75" aria-label="More actions" />}>
@@ -230,6 +250,11 @@ function MoreMenu({ ed, wide }: { ed: EditorApi; wide: boolean }) {
         <DropdownMenuItem onClick={() => run("colorless")} disabled={ed.invoice.pageColor === "white"}>
           <FileTextIcon /> Download without colour
         </DropdownMenuItem>
+        {canDuplicate && (
+          <DropdownMenuItem onClick={() => void duplicate()} disabled={duplicating}>
+            {duplicating ? <LoaderIcon className="animate-spin" /> : <FilesIcon />} Duplicate as new draft
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem onClick={() => ed.setPanelTab("design")}>
           <PaletteIcon /> Design & templates
         </DropdownMenuItem>
